@@ -106,6 +106,12 @@ pnpm test
 # Run backend Rust tests
 cargo test --manifest-path src-tauri/Cargo.toml
 
+# run development mode
+pnpm tauri dev
+
+# Open with a test file
+pnpm tauri dev -- README.md
+
 # Build frontend bundle
 pnpm build
 
