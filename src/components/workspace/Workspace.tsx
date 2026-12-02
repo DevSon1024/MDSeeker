@@ -1,9 +1,11 @@
 import { useDocumentStore } from "@/stores/documentStore";
 import { useUIStore } from "@/stores/uiStore";
+import { isJsonDocument } from "@/types/document";
 import { EmptyWorkspace } from "./EmptyWorkspace";
 import { MarkdownReader } from "@/components/markdown/MarkdownReader";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
 import { SplitWorkspace } from "./SplitWorkspace";
+import { JsonWorkspace } from "@/components/json/JsonWorkspace";
 import { DocumentErrorBoundary } from "@/components/common/DocumentErrorBoundary";
 import { ArrowDownToLine, AlertTriangle, X, Loader2 } from "lucide-react";
 
@@ -30,10 +32,10 @@ export function Workspace() {
           <div className="p-4 rounded-2xl bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] shadow-[var(--fluent-shadow-flyout)] flex flex-col items-center gap-2">
             <ArrowDownToLine className="w-8 h-8 text-[var(--fluent-accent)] animate-bounce" />
             <span className="text-[14px] font-semibold text-[var(--fluent-text-primary)]">
-              Drop Markdown file to open
+              Drop Markdown or JSON file to open
             </span>
             <span className="text-[12px] text-[var(--fluent-text-secondary)]">
-              Supports .md and .markdown
+              Supports .md, .markdown, and .json
             </span>
           </div>
         </div>
@@ -99,13 +101,15 @@ export function Workspace() {
           </p>
         </div>
       ) : (
-        /* Active Document View Based on ViewMode */
+        /* Active Document View Based on File Type and ViewMode */
         <DocumentErrorBoundary
           key={document.canonicalPath}
           documentId={document.canonicalPath}
           documentTitle={document.fileName}
         >
-          {viewMode === "reading" ? (
+          {isJsonDocument(document) ? (
+            <JsonWorkspace document={document} viewMode={viewMode} />
+          ) : viewMode === "reading" ? (
             parsedDocument ? (
               <MarkdownReader
                 document={parsedDocument}

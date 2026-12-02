@@ -33,10 +33,10 @@ export function EmptyWorkspace() {
           <div className="p-4 rounded-2xl bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] shadow-[var(--fluent-shadow-flyout)] flex flex-col items-center gap-2">
             <ArrowDownToLine className="w-8 h-8 text-[var(--fluent-accent)] animate-bounce" />
             <span className="text-[14px] font-semibold text-[var(--fluent-text-primary)]">
-              Drop Markdown file to open
+              Drop Markdown or JSON file to open
             </span>
             <span className="text-[12px] text-[var(--fluent-text-secondary)]">
-              Supports .md and .markdown
+              Supports .md, .markdown, and .json
             </span>
           </div>
         </div>
@@ -269,6 +269,9 @@ export function EmptyWorkspace() {
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
                 .markdown
+              </span>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
+                .json
               </span>
             </div>
 

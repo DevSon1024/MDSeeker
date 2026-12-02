@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 /// Maximum allowed file size for reading into memory (20 MB).
 pub const MAX_FILE_SIZE_BYTES: u64 = 20 * 1024 * 1024;
 
-/// Supported Markdown file extensions (lowercase).
-pub const SUPPORTED_EXTENSIONS: &[&str] = &["md", "markdown"];
+/// Supported document file extensions (lowercase).
+pub const SUPPORTED_EXTENSIONS: &[&str] = &["md", "markdown", "json"];
 
 /// Structured document response returned to the frontend upon successful file read.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

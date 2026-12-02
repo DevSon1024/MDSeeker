@@ -63,3 +63,7 @@ export interface OpenDocument {
 
   loadGeneration?: number;
 }
+
+export function isJsonDocument(doc: Pick<LoadedDocument, "fileExtension"> | null | undefined): boolean {
+  return !!doc && doc.fileExtension.toLowerCase() === "json";
+}

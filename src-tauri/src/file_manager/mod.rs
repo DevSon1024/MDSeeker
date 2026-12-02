@@ -104,7 +104,7 @@ mod tests {
     fn test_reject_unsupported_extensions() {
         let dir = TempTestDir::new("unsupported");
         let file1 = dir.create_file("notes.txt", b"plain text");
-        let file2 = dir.create_file("data.json", b"{}");
+        let file2 = dir.create_file("config.toml", b"key = 'val'");
         let file3 = dir.create_file("no_ext", b"no extension");
 
         let err1 = read_markdown_file(&file1.to_string_lossy()).unwrap_err();
@@ -180,6 +180,23 @@ mod tests {
         assert!(!invalid_res.is_valid);
         assert!(invalid_res.error.is_some());
         assert_eq!(invalid_res.error.unwrap().code, "UNSUPPORTED_EXTENSION");
+    }
+
+    #[test]
+    fn test_read_valid_json_file() {
+        let dir = TempTestDir::new("valid_json");
+        let content = br#"{"name":"MDSeeker","version":1}"#;
+        let file = dir.create_file("data.json", content);
+        let upper_file = dir.create_file("UPPER.JSON", content);
+
+        let res = read_markdown_file(&file.to_string_lossy()).expect("Failed to read valid .json");
+        assert_eq!(res.file_name, "data.json");
+        assert_eq!(res.file_extension, "json");
+        assert_eq!(res.raw_content, r#"{"name":"MDSeeker","version":1}"#);
+
+        let res_upper =
+            read_markdown_file(&upper_file.to_string_lossy()).expect("Failed to read .JSON");
+        assert_eq!(res_upper.file_extension, "json");
     }
 
     #[test]

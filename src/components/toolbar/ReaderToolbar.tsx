@@ -10,6 +10,8 @@ import {
   Settings as SettingsIcon,
 } from "lucide-react";
 import { useUIStore, ViewMode } from "@/stores/uiStore";
+import { useDocumentStore } from "@/stores/documentStore";
+import { isJsonDocument } from "@/types/document";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { IconButton } from "@/components/common/IconButton";
 import { AppearanceMenu } from "./AppearanceMenu";
@@ -27,24 +29,29 @@ export function ReaderToolbar() {
   } = useUIStore();
 
   const openSettings = useSettingsStore((s) => s.openSettings);
+  const activeDocument = useDocumentStore((s) => s.document);
+  const isJson = isJsonDocument(activeDocument);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
-  const viewModes: { mode: ViewMode; label: string; icon: React.ReactNode; shortcut: string }[] = [
+  const viewModes: { mode: ViewMode; label: string; display: string; icon: React.ReactNode; shortcut: string }[] = [
     {
       mode: "reading",
-      label: "Reading mode",
+      label: isJson ? "Visual graph mode" : "Reading mode",
+      display: isJson ? "Visual" : "reading",
       icon: <BookOpen className="w-4 h-4" />,
       shortcut: "Alt+1",
     },
     {
       mode: "source",
-      label: "Source mode",
+      label: isJson ? "JSON source mode" : "Source mode",
+      display: "source",
       icon: <Code2 className="w-4 h-4" />,
       shortcut: "Alt+2",
     },
     {
       mode: "split",
       label: "Split mode",
+      display: "split",
       icon: <Columns2 className="w-4 h-4" />,
       shortcut: "Alt+3",
     },
@@ -69,7 +76,7 @@ export function ReaderToolbar() {
 
       {/* Center: View Mode Segmented Controls */}
       <div className="flex items-center bg-[var(--fluent-bg-subtle-hover)] border border-[var(--fluent-border-subtle)] p-0.5 rounded-[var(--fluent-radius-lg)]">
-        {viewModes.map(({ mode, label, icon, shortcut }) => {
+        {viewModes.map(({ mode, label, display, icon, shortcut }) => {
           const isActive = viewMode === mode;
           return (
             <Tooltip key={mode} content={`${label} (${shortcut})`} position="bottom">
@@ -85,7 +92,7 @@ export function ReaderToolbar() {
                 }`}
               >
                 {icon}
-                <span className="hidden sm:inline capitalize">{mode}</span>
+                <span className="hidden sm:inline capitalize">{display}</span>
               </button>
             </Tooltip>
           );

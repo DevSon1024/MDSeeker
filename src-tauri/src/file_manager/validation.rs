@@ -3,7 +3,7 @@ use crate::file_manager::types::{MAX_FILE_SIZE_BYTES, SUPPORTED_EXTENSIONS};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Validates that the file has a supported Markdown extension (.md or .markdown, case-insensitive).
+/// Validates that the file has a supported extension (.md, .markdown, or .json, case-insensitive).
 pub fn validate_extension(path: &Path) -> Result<String, FileError> {
     let ext = path
         .extension()

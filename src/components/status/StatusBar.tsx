@@ -1,6 +1,7 @@
-import { FileText, Eye } from "lucide-react";
+import { FileText, Eye, Braces } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
+import { isJsonDocument } from "@/types/document";
 import { formatFileSize } from "@/components/workspace/EmptyWorkspace";
 import { Tooltip } from "@/components/common/Tooltip";
 
@@ -8,7 +9,10 @@ export function StatusBar() {
   const { viewMode } = useUIStore();
   const { document, parsedDocument, isParsing } = useDocumentStore();
 
-  const formattedMode = viewMode.charAt(0).toUpperCase() + viewMode.slice(1);
+  const isJson = isJsonDocument(document);
+  const formattedMode = isJson && viewMode === "reading"
+    ? "Visual"
+    : viewMode.charAt(0).toUpperCase() + viewMode.slice(1);
 
   return (
     <footer
@@ -44,7 +48,16 @@ export function StatusBar() {
         )}
 
         {/* Live parsed statistics or loading/empty state */}
-        {parsedDocument ? (
+        {isJson && document ? (
+          <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
+            <Braces className="w-3 h-3 text-[var(--fluent-accent)]" />
+            <span>JSON</span>
+            <span>·</span>
+            <span>{document.rawContent.split("\n").length.toLocaleString()} lines</span>
+            <span>·</span>
+            <span>{document.rawContent.length.toLocaleString()} chars</span>
+          </div>
+        ) : parsedDocument ? (
           <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
             <span>{parsedDocument.metadata.wordCount.toLocaleString()} words</span>
             <span>·</span>

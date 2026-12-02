@@ -8,6 +8,7 @@ import { ReaderSearchBar } from "@/components/reader/ReaderSearchBar";
 export interface MarkdownSourceEditorProps {
   content: string;
   fileName?: string;
+  language?: "markdown" | "json";
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
   showSyncToggle?: boolean;
   isSyncEnabled?: boolean;
@@ -19,6 +20,7 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
     {
       content,
       fileName,
+      language = "markdown",
       onScroll,
       showSyncToggle,
       isSyncEnabled,
@@ -73,6 +75,7 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
       containerRef,
       content,
       isDark,
+      language,
       onScroll: handleScroll,
     });
 
@@ -100,6 +103,7 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
         {/* Contextual Source Toolbar */}
         <SourceToolbar
           fileName={fileName}
+          language={language}
           lineCount={lineCount}
           charCount={content.length}
           rawContent={content}

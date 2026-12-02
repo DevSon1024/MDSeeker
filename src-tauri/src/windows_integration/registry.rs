@@ -76,6 +76,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     file_assoc
         .set_value(".markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set .markdown association: {}", e))?;
+    file_assoc
+        .set_value(".json", &"MDSeeker.Document")
+        .map_err(|e| format!("Failed to set .json association: {}", e))?;
 
     let (mime_assoc, _) = capabilities
         .create_subkey("MimeAssociations")
@@ -83,6 +86,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     mime_assoc
         .set_value("text/markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set MIME association: {}", e))?;
+    mime_assoc
+        .set_value("application/json", &"MDSeeker.Document")
+        .map_err(|e| format!("Failed to set JSON MIME association: {}", e))?;
 
     // 3. HKCU\Software\Classes\MDSeeker.Document (ProgID)
     let (classes, _) = software
@@ -168,6 +174,16 @@ pub fn register_windows_default_app() -> Result<(), String> {
             )
         })?;
 
+    let (dot_json, _) = classes
+        .create_subkey(".json")
+        .map_err(|e| format!("Failed to open .json class: {}", e))?;
+    let (open_with_json, _) = dot_json
+        .create_subkey("OpenWithProgids")
+        .map_err(|e| format!("Failed to open .json OpenWithProgids: {}", e))?;
+    open_with_json
+        .set_value("MDSeeker.Document", &"")
+        .map_err(|e| format!("Failed to associate MDSeeker.Document with .json: {}", e))?;
+
     // 5. HKCU\Software\Classes\Applications\MDSeeker.exe
     let (apps, _) = classes
         .create_subkey("Applications")
@@ -195,6 +211,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     supported_types
         .set_value(".markdown", &"")
         .map_err(|e| format!("Failed to add .markdown to SupportedTypes: {}", e))?;
+    supported_types
+        .set_value(".json", &"")
+        .map_err(|e| format!("Failed to add .json to SupportedTypes: {}", e))?;
 
     let (app_shell, _) = mdseeker_app
         .create_subkey("shell")

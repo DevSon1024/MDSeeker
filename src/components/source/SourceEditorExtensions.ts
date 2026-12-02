@@ -9,6 +9,7 @@ import {
   keymap,
 } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
+import { json } from "@codemirror/lang-json";
 import { search, searchKeymap } from "@codemirror/search";
 import { defaultKeymap } from "@codemirror/commands";
 import { getThemeExtension, themeCompartment } from "./SourceEditorTheme";
@@ -20,6 +21,7 @@ export const highlightActiveLineCompartment = new Compartment();
 export const lineWrappingCompartment = new Compartment();
 export const tabSizeCompartment = new Compartment();
 export const typographyCompartment = new Compartment();
+export const languageCompartment = new Compartment();
 
 export function getTypographyExtension(
   fontSize: number,
@@ -44,6 +46,7 @@ export function getTypographyExtension(
 
 export interface SourceEditorConfig {
   isDark: boolean;
+  language?: "markdown" | "json";
   settings?: SourceSettings;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
 }
@@ -82,8 +85,8 @@ export function createSourceEditorExtensions(config: SourceEditorConfig): Extens
     EditorState.readOnly.of(true),
     EditorView.editable.of(false),
 
-    // Markdown language support
-    markdown(),
+    // Language support (Markdown or JSON)
+    languageCompartment.of(config.language === "json" ? json() : markdown()),
 
     // In-editor Search
     search({ top: true }),

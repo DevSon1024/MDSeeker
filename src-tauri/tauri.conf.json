@@ -59,6 +59,13 @@
         "description": "Markdown formatted document",
         "mimeType": "text/markdown",
         "role": "Viewer"
+      },
+      {
+        "ext": ["json"],
+        "name": "JSON Document",
+        "description": "JavaScript Object Notation document",
+        "mimeType": "application/json",
+        "role": "Viewer"
       }
     ]
   }

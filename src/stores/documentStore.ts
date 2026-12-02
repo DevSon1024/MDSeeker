@@ -239,6 +239,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           return duplicateCanonical.id;
         }
 
+        const isJson = loaded.fileExtension.toLowerCase() === "json";
+
         // Update document with loaded file details
         const updatedDocs = get().documents.map((d) => {
           if (d.id === docId) {
@@ -251,7 +253,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
               lastModifiedTimestamp: loaded.lastModifiedTimestamp,
               rawContent: loaded.rawContent,
               isLoading: false,
-              isParsing: true,
+              isParsing: !isJson,
               error: null,
             };
           }
@@ -259,6 +261,10 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
         });
 
         set(syncActiveState(updatedDocs, get().activeDocumentId));
+
+        if (isJson) {
+          return docId;
+        }
 
         // 4. Asynchronously parse Markdown AST
         try {

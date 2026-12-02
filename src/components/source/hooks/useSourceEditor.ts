@@ -7,6 +7,8 @@ import {
   highlightActiveLine,
 } from "@codemirror/view";
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
+import { markdown } from "@codemirror/lang-markdown";
+import { json } from "@codemirror/lang-json";
 import {
   createSourceEditorExtensions,
   lineNumbersCompartment,
@@ -14,6 +16,7 @@ import {
   lineWrappingCompartment,
   tabSizeCompartment,
   typographyCompartment,
+  languageCompartment,
   getTypographyExtension,
 } from "../SourceEditorExtensions";
 import { getThemeExtension, themeCompartment } from "../SourceEditorTheme";
@@ -23,6 +26,7 @@ interface UseSourceEditorProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   content: string;
   isDark: boolean;
+  language?: "markdown" | "json";
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
 }
 
@@ -40,6 +44,7 @@ export function useSourceEditor({
   containerRef,
   content,
   isDark,
+  language = "markdown",
   onScroll,
 }: UseSourceEditorProps): SourceEditorHandle {
   const viewRef = useRef<EditorView | null>(null);
@@ -54,6 +59,7 @@ export function useSourceEditor({
 
     const extensions = createSourceEditorExtensions({
       isDark,
+      language,
       settings: sourceSettings,
       onScroll: (top, height, client) => {
         if (onScrollRef.current) {
@@ -106,6 +112,16 @@ export function useSourceEditor({
       effects: themeCompartment.reconfigure(getThemeExtension(isDark)),
     });
   }, [isDark]);
+
+  // Update language dynamically using Compartment
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+
+    view.dispatch({
+      effects: languageCompartment.reconfigure(language === "json" ? json() : markdown()),
+    });
+  }, [language]);
 
   // Update source settings dynamically using Compartments
   useEffect(() => {

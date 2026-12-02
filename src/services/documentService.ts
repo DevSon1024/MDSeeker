@@ -17,11 +17,19 @@ export async function openMarkdownFileDialog(): Promise<string | null> {
     const selected = await open({
       multiple: false,
       directory: false,
-      title: "Open Markdown Document",
+      title: "Open Document",
       filters: [
+        {
+          name: "Supported Documents (*.md, *.markdown, *.json)",
+          extensions: ["md", "markdown", "json"],
+        },
         {
           name: "Markdown Documents (*.md, *.markdown)",
           extensions: ["md", "markdown"],
+        },
+        {
+          name: "JSON Files (*.json)",
+          extensions: ["json"],
         },
       ],
     });
