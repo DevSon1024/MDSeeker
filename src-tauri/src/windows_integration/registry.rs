@@ -240,12 +240,27 @@ pub fn register_windows_default_app() -> Result<(), String> {
     let (dot_json, _) = classes
         .create_subkey(".json")
         .map_err(|e| format!("Failed to open .json class: {}", e))?;
+    if let Ok(current_default) = dot_json.get_value::<String, _>("") {
+        if current_default == "JSON Document" || current_default == "MDSeeker.JsonDocument" {
+            if let Ok((dot_json_icon, _)) = dot_json.create_subkey("DefaultIcon") {
+                let _ = dot_json_icon.set_value("", &json_icon_value);
+            }
+        }
+    }
     let (open_with_json, _) = dot_json
         .create_subkey("OpenWithProgids")
         .map_err(|e| format!("Failed to open .json OpenWithProgids: {}", e))?;
+    let _ = open_with_json.delete_value("MDSeeker.Document");
     open_with_json
         .set_value("MDSeeker.JsonDocument", &"")
         .map_err(|e| format!("Failed to associate MDSeeker.JsonDocument with .json: {}", e))?;
+
+    // If Tauri NSIS installer created "JSON Document" ProgID, point its DefaultIcon to json-file.ico
+    if let Ok(nsis_json_prog_id) = classes.open_subkey_with_flags("JSON Document", KEY_ALL_ACCESS) {
+        if let Ok((nsis_json_icon, _)) = nsis_json_prog_id.create_subkey("DefaultIcon") {
+            let _ = nsis_json_icon.set_value("", &json_icon_value);
+        }
+    }
 
     // 5. HKCU\Software\Classes\Applications\MDSeeker.exe
     let (apps, _) = classes

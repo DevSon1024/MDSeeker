@@ -22,7 +22,7 @@ export const AboutSection: React.FC = () => {
           <div className="flex items-center gap-2">
             <h3 className="text-lg font-bold text-[var(--fluent-text-primary)]">MDSeeker</h3>
             <span className="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-[var(--fluent-accent-subtle)] text-[var(--fluent-accent)]">
-              v0.1.1
+              v0.2.0
             </span>
           </div>
           <p className="text-[12px] text-[var(--fluent-text-secondary)] mt-0.5">
@@ -89,7 +89,7 @@ export const AboutSection: React.FC = () => {
         <div className="flex items-center gap-1">
           <span>Crafted with</span>
           <Heart className="w-3 h-3 text-red-500 fill-red-500" />
-          <span>by Devson</span>
+          <span>by Devson1024</span>
         </div>
       </div>
     </div>

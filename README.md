@@ -1,32 +1,22 @@
 # MDSeeker
 
-[![Version](https://img.shields.io/badge/version-0.1.1-blue.svg)](https://github.com/devson/mdseeker)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](https://github.com/devson/mdseeker)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4.svg)](https://microsoft.com/windows)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**MDSeeker** is a blazing-fast, lightweight, Windows-first Markdown viewer engineered with **Rust**, **Tauri 2**, and **React 19**. It delivers a clean Windows 11 Fluent-inspired reading environment with multi-document tabs, syntax highlighting, Mermaid diagram rendering, KaTeX mathematical typesetting, and dual-pane split inspection.
+**MDSeeker** is a blazing-fast, lightweight, Windows-first **Markdown & JSON viewer and live editor** engineered with **Rust**, **Tauri 2**, and **React 19**. It delivers a clean Windows 11 Fluent-inspired workspace with real-time split preview, interactive JSON graph/tree visualization, multi-document tabs, and atomic file saving.
 
 ---
 
-## Features
+## Key Features
 
-- **Blazing Fast Performance**: Rust backend parsing via `pulldown-cmark` streams a structured AST to the frontend with zero UI freezing.
-- **Windows 11 Fluent Design**: Native aesthetics featuring Mica-inspired backgrounds, Acrylic translucent layers, Segoe UI Variable typography, and dark/light/system theme adaptation.
-- **Three Viewing Modes**:
-  - **Reading Mode**: Refined presentation view for distraction-free reading.
-  - **Source Inspection Mode**: Read-only CodeMirror 6 inspection with line numbers, code folding, and search.
-  - **Split View**: Synchronized dual-pane reading and source inspection with synchronized scrolling and draggable divider.
-- **Multi-Document Tabs**: Open multiple Markdown files simultaneously with tab switching, drag reordering, duplicate detection, and tab closure shortcuts.
-- **Syntax Highlighting**: Multi-language code syntax highlighting powered by Rust's `syntect` engine with dark/light theme switching.
-- **Mermaid Diagrams**: In-line rendering of flowcharts, sequence diagrams, state diagrams, class diagrams, and Git graphs.
-- **KaTeX Mathematical Typesetting**: Full LaTeX equation support for inline (`$...$`) and block (`$$...$$`) math formulas.
-- **Outline Sidebar**: Collapsible table-of-contents navigation with real-time scroll tracking.
-- **Windows Integration**:
-  - File associations for `.md` and `.markdown` files.
-  - Windows "Open With" integration.
-  - Single-instance forwarding (double-clicking files opens them in tabs in the active window).
-  - Reveal in File Explorer (`Ctrl+Shift+O`).
-- **Customizable Preferences**: Adjust reader line height, font size, content width, CodeMirror typography, and syntax highlight themes.
+- **Live View + Edit with Real-Time Split Preview**: Edit Markdown and JSON in **CodeMirror 6** with instant side-by-side preview, synchronized scrolling, and race-safe live AST updates.
+- **Interactive JSON Graph & Tree Visualizer**: Inspect raw `.json` files with a pan-and-zoom node-graph canvas, collapsible tree view, color swatches, Format/Minify tools, and graceful invalid-JSON error banners.
+- **Rich Markdown Rendering**: Full CommonMark & GFM support with Rust `syntect` syntax highlighting, **Mermaid** diagrams, **KaTeX** math (`$...$` / `$$...$$`), local image resolution, and an auto-updating **Outline Sidebar**.
+- **Atomic Safe Saving & Unsaved Protection**: Fast crash-safe atomic file writes (`Ctrl+S` / `Ctrl+Shift+S`), dirty tab indicators (`•`), and Save/Discard/Cancel prompts on close.
+- **Multi-Document Tabs & Unified Search**: Open multiple `.md`, `.markdown`, and `.json` tabs with drag reordering, duplicate detection, and unified `Ctrl+F` search (Match Case, Whole Word, Regex).
+- **Windows 11 Fluent Design**: Mica/Acrylic-inspired surfaces, Light/Dark/System themes, and customizable reader & editor typography.
+- **Native Windows Integration**: Distinct Explorer file icons for Markdown and JSON, single-instance forwarding, drag-and-drop, and Reveal in File Explorer.
 
 ---
 
@@ -34,6 +24,7 @@
 
 - `.md` (Standard Markdown / CommonMark / GitHub Flavored Markdown)
 - `.markdown` (Extended Markdown)
+- `.json` (JSON Source Editor, Interactive Tree View & Visual Node-Graph)
 
 ---
 
@@ -47,15 +38,15 @@
 ## Installation
 
 ### Installer (Recommended)
-1. Download the latest `MDSeeker_0.1.1_x64-setup.exe` from the [Releases](https://github.com/devson/mdseeker/releases) page.
+1. Download the latest `MDSeeker_0.2.0_x64-setup.exe` from the [Releases](https://github.com/devson/mdseeker/releases) page.
 2. Run the setup wizard. MDSeeker installs to your user profile (`%LOCALAPPDATA%\Programs\MDSeeker`) without requiring administrator privileges.
 3. Launch MDSeeker from your Start menu or desktop shortcut.
 
 ### File Association Setup
-To set MDSeeker as your default Markdown viewer:
-1. Right-click any `.md` file in Windows File Explorer.
+To set MDSeeker as your default Markdown or JSON viewer/editor:
+1. Right-click any `.md` or `.json` file in Windows File Explorer.
 2. Select **Open with** -> **Choose another app**.
-3. Select **MDSeeker** and check **Always use this app to open .md files**.
+3. Select **MDSeeker** and check **Always use this app**.
 
 ---
 
@@ -63,23 +54,24 @@ To set MDSeeker as your default Markdown viewer:
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+O` | Open Markdown File Dialog |
-| `Ctrl+W` | Close Active Document Tab |
-| `Ctrl+Shift+W` | Close All Document Tabs |
-| `Ctrl+Tab` | Next Document Tab |
-| `Ctrl+Shift+Tab` | Previous Document Tab |
+| `Ctrl+O` | Open Markdown or JSON File Dialog |
+| `Ctrl+S` / `Ctrl+Shift+S` | Save / Save As |
+| `Alt+1` / `Alt+2` / `Alt+3` | Reading (Visual) / Source / Split Mode |
+| `Ctrl+E` | Cycle View Mode |
+| `Ctrl+F` | Find in Document or Source |
+| `Ctrl+W` / `Ctrl+Shift+W` | Close Active Tab / Close All Tabs |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / Previous Document Tab |
 | `Ctrl+1` – `Ctrl+9` | Switch to Tab 1–9 |
 | `Ctrl+B` | Toggle Outline Sidebar |
 | `Ctrl+,` | Open Application Settings |
-| `Ctrl+Shift+O` | Reveal Active File in File Explorer |
 
 ---
 
 ## Technology Stack
 
-- **Backend**: Rust 2021, Tauri 2, `pulldown-cmark`, `syntect`, `tauri-plugin-single-instance`, `tauri-plugin-dialog`, `tauri-plugin-opener`
+- **Backend**: Rust 2021, Tauri 2, `pulldown-cmark`, `syntect`, `serde_json`, `tauri-plugin-single-instance`, `tauri-plugin-dialog`, `tauri-plugin-opener`
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS 4, Zustand
-- **Components**: CodeMirror 6, Mermaid, KaTeX, Lucide Icons, DOMPurify
+- **Components**: CodeMirror 6 (`@codemirror/lang-markdown`, `@codemirror/lang-json`), Mermaid, KaTeX, Lucide Icons, DOMPurify
 - **Packaging**: NSIS Windows Installer
 
 ---
@@ -106,7 +98,7 @@ pnpm test
 # Run backend Rust tests
 cargo test --manifest-path src-tauri/Cargo.toml
 
-# run development mode
+# Run development mode
 pnpm tauri dev
 
 # Open with a test file
