@@ -47,6 +47,10 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": [
+      "icons/md-file.ico",
+      "icons/json-file.ico"
+    ],
     "windows": {
       "nsis": {
         "installMode": "currentUser"

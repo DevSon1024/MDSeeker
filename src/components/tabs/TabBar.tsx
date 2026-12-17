@@ -61,6 +61,7 @@ export function TabBar() {
           id: doc.id,
           title: doc.fileName,
           path: doc.canonicalPath,
+          fileType: doc.fileType,
           isActive: doc.id === activeDocumentId,
           isLoading: doc.isLoading || doc.isParsing,
           hasError: !!(doc.error || doc.parseError),
@@ -72,6 +73,9 @@ export function TabBar() {
             id: document.canonicalPath || "active-doc",
             title: document.fileName,
             path: document.canonicalPath,
+            fileType: (document.fileExtension.toLowerCase() === "json" ? "json" : "markdown") as
+              | "markdown"
+              | "json",
             isActive: true,
             isLoading: false,
             hasError: false,
@@ -104,6 +108,7 @@ export function TabBar() {
               id: tabDoc.id,
               title: tabDoc.title,
               path: tabDoc.path,
+              fileType: tabDoc.fileType,
               isActive: tabDoc.isActive,
               isLoading: tabDoc.isLoading,
               hasError: tabDoc.hasError,

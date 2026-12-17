@@ -1,11 +1,12 @@
 import React from "react";
-import { FileText, X, Loader2, AlertCircle } from "lucide-react";
+import { FileText, FileJson, X, Loader2, AlertCircle } from "lucide-react";
 import { Tooltip } from "@/components/common/Tooltip";
 
 export interface TabItem {
   id: string;
   title: string;
   path?: string;
+  fileType?: "markdown" | "json";
   isActive: boolean;
   isLoading?: boolean;
   hasError?: boolean;
@@ -69,6 +70,14 @@ export function DocumentTab({
         <Loader2 className="w-3.5 h-3.5 text-[var(--fluent-accent)] animate-spin flex-shrink-0" />
       ) : tab.hasError ? (
         <AlertCircle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0" />
+      ) : tab.fileType === "json" ? (
+        <FileJson
+          className={`w-3.5 h-3.5 flex-shrink-0 ${
+            tab.isActive
+              ? "text-amber-500"
+              : "text-amber-500/70 group-hover:text-amber-500"
+          }`}
+        />
       ) : (
         <FileText
           className={`w-3.5 h-3.5 flex-shrink-0 ${

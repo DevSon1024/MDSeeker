@@ -1,1 +1,53 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg width="100%" height="100%" viewBox="0 0 2225 2225" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;"><g><path d="M520.833,225.696l815.971,0l381.946,381.946l0,1319.446l-1197.917,0l0,-1701.392Z" style="fill:#fff;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M1336.804,225.696l0,381.946l381.946,0" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M746.529,989.583l138.888,0" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M746.529,989.583l0,260.417" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M885.417,989.583l0,260.417" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M1024.304,989.583l0,260.417" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M746.529,1493.054l711.804,0" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/><path d="M746.529,1701.388l520.833,0" style="fill:none;fill-rule:nonzero;stroke:#111;stroke-width:86.79px;"/></g></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Main Vibrant Fluent Blue Document Gradient -->
+    <linearGradient id="pageGrad" x1="80" y1="24" x2="432" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+
+    <!-- Folded Corner Gradient -->
+    <linearGradient id="foldGrad" x1="308" y1="24" x2="424" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+
+    <!-- Subtle Back Page Stack Layer -->
+    <linearGradient id="stackGrad" x1="100" y1="440" x2="412" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+
+    <!-- Soft Shadow Under Document -->
+    <filter id="dropShadow" x="52" y="16" width="408" height="488" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- No background: Standalone Layered Fluent Document -->
+  <g filter="url(#dropShadow)">
+    <!-- Subtle Stacked Bottom Edge (like Windows 11 Notepad depth) -->
+    <rect x="92" y="420" width="328" height="68" rx="28" fill="url(#stackGrad)"/>
+    <rect x="84" y="408" width="344" height="66" rx="28" fill="#BAE6FD"/>
+
+    <!-- Primary Document Body -->
+    <path d="M80 60 C80 40.1177 96.1177 24 116 24 H308 L432 148 V424 C432 443.882 415.882 460 396 460 H116 C96.1177 460 80 443.882 80 424 V60 Z" fill="url(#pageGrad)"/>
+
+    <!-- Crisp Top Edge Highlight -->
+    <path d="M116 26 H307 L430 149 V424 C430 442.778 414.778 458 396 458 H116 C97.2223 458 82 442.778 82 424 V60 C82 41.2223 97.2223 26 116 26 Z" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="4"/>
+
+    <!-- Folded Top-Right Corner -->
+    <path d="M308 24 V116 C308 133.673 322.327 148 340 148 H432 L308 24 Z" fill="url(#foldGrad)"/>
+  </g>
+
+  <!-- Bold White Markdown "M" + Down Arrow -->
+  <path d="M142 262 V174 L190 228 L238 174 V262" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M312 174 V254 M282 224 L312 256 L342 224" stroke="#E0F2FE" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Clean Content Bars + Amber JSON Accent Dot -->
+  <rect x="140" y="324" width="232" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.92"/>
+  <rect x="140" y="372" width="176" height="22" rx="11" fill="#BAE6FD" fill-opacity="0.85"/>
+  <circle cx="352" cy="383" r="14" fill="#FBBF24"/>
+</svg>

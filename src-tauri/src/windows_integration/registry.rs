@@ -13,8 +13,30 @@ extern "system" {
     );
 }
 
+#[cfg(windows)]
+fn resolve_file_icon_value(exe_path_buf: &std::path::Path, icon_name: &str, exe_path: &str) -> String {
+    if let Some(exe_dir) = exe_path_buf.parent() {
+        let candidates = [
+            exe_dir.join("icons").join(icon_name),
+            exe_dir.join(icon_name),
+            // Dev mode fallback: target/debug/mdseeker.exe -> src-tauri/icons/<icon_name>
+            exe_dir
+                .parent()
+                .and_then(|p| p.parent())
+                .map(|p| p.join("icons").join(icon_name))
+                .unwrap_or_default(),
+        ];
+        for candidate in candidates {
+            if !candidate.as_os_str().is_empty() && candidate.is_file() {
+                return format!("\"{}\",0", candidate.to_string_lossy());
+            }
+        }
+    }
+    format!("\"{}\",0", exe_path)
+}
+
 /// Registers MDSeeker in the Windows Current User registry as a default application
-/// capable of handling .md and .markdown documents.
+/// capable of handling .md, .markdown, and .json documents with distinct file icons.
 ///
 /// Configures:
 /// 1. HKCU\Software\RegisteredApplications (Windows Settings > Default Apps capability probe)
@@ -67,6 +89,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value("ApplicationIcon", &format!("\"{}\",0", exe_path))
         .map_err(|e| format!("Failed to set ApplicationIcon: {}", e))?;
 
+    let md_icon_value = resolve_file_icon_value(&exe_path_buf, "md-file.ico", &exe_path);
+    let json_icon_value = resolve_file_icon_value(&exe_path_buf, "json-file.ico", &exe_path);
+
     let (file_assoc, _) = capabilities
         .create_subkey("FileAssociations")
         .map_err(|e| format!("Failed to create FileAssociations: {}", e))?;
@@ -77,7 +102,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value(".markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set .markdown association: {}", e))?;
     file_assoc
-        .set_value(".json", &"MDSeeker.Document")
+        .set_value(".json", &"MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to set .json association: {}", e))?;
 
     let (mime_assoc, _) = capabilities
@@ -87,7 +112,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value("text/markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set MIME association: {}", e))?;
     mime_assoc
-        .set_value("application/json", &"MDSeeker.Document")
+        .set_value("application/json", &"MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to set JSON MIME association: {}", e))?;
 
     // 3. HKCU\Software\Classes\MDSeeker.Document (ProgID)
@@ -112,7 +137,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .create_subkey("DefaultIcon")
         .map_err(|e| format!("Failed to create ProgID DefaultIcon: {}", e))?;
     prog_icon
-        .set_value("", &format!("\"{}\",0", exe_path))
+        .set_value("", &md_icon_value)
         .map_err(|e| format!("Failed to set ProgID icon: {}", e))?;
 
     let (prog_shell, _) = prog_id
@@ -132,6 +157,44 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value("", &format!("\"{}\" \"%1\"", exe_path))
         .map_err(|e| format!("Failed to set ProgID open command: {}", e))?;
 
+    // 3b. HKCU\Software\Classes\MDSeeker.JsonDocument (JSON ProgID with distinct icon)
+    let (json_prog_id, _) = classes
+        .create_subkey("MDSeeker.JsonDocument")
+        .map_err(|e| format!("Failed to create ProgID MDSeeker.JsonDocument: {}", e))?;
+    json_prog_id
+        .set_value("", &"JSON Document")
+        .map_err(|e| format!("Failed to set JSON ProgID default description: {}", e))?;
+    json_prog_id
+        .set_value("FriendlyTypeName", &"JSON Document")
+        .map_err(|e| format!("Failed to set JSON FriendlyTypeName: {}", e))?;
+    json_prog_id
+        .set_value("CurVer", &"MDSeeker.JsonDocument")
+        .map_err(|e| format!("Failed to set JSON CurVer: {}", e))?;
+
+    let (json_prog_icon, _) = json_prog_id
+        .create_subkey("DefaultIcon")
+        .map_err(|e| format!("Failed to create JSON ProgID DefaultIcon: {}", e))?;
+    json_prog_icon
+        .set_value("", &json_icon_value)
+        .map_err(|e| format!("Failed to set JSON ProgID icon: {}", e))?;
+
+    let (json_prog_shell, _) = json_prog_id
+        .create_subkey("shell")
+        .map_err(|e| format!("Failed to create JSON ProgID shell: {}", e))?;
+    let (json_prog_open, _) = json_prog_shell
+        .create_subkey("open")
+        .map_err(|e| format!("Failed to create JSON ProgID open verb: {}", e))?;
+    json_prog_open
+        .set_value("FriendlyAppName", &"MDSeeker")
+        .map_err(|e| format!("Failed to set JSON ProgID FriendlyAppName: {}", e))?;
+
+    let (json_prog_cmd, _) = json_prog_open
+        .create_subkey("command")
+        .map_err(|e| format!("Failed to create JSON ProgID command: {}", e))?;
+    json_prog_cmd
+        .set_value("", &format!("\"{}\" \"%1\"", exe_path))
+        .map_err(|e| format!("Failed to set JSON ProgID open command: {}", e))?;
+
     // 4. OpenWithProgids registration for .md and .markdown
     let (dot_md, _) = classes
         .create_subkey(".md")
@@ -141,7 +204,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .create_subkey("DefaultIcon")
         .map_err(|e| format!("Failed to create .md DefaultIcon: {}", e))?;
     dot_md_icon
-        .set_value("", &format!("\"{}\",0", exe_path))
+        .set_value("", &md_icon_value)
         .map_err(|e| format!("Failed to set .md icon: {}", e))?;
 
     let (open_with_md, _) = dot_md
@@ -159,7 +222,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .create_subkey("DefaultIcon")
         .map_err(|e| format!("Failed to create .markdown DefaultIcon: {}", e))?;
     dot_markdown_icon
-        .set_value("", &format!("\"{}\",0", exe_path))
+        .set_value("", &md_icon_value)
         .map_err(|e| format!("Failed to set .markdown icon: {}", e))?;
 
     let (open_with_markdown, _) = dot_markdown
@@ -181,8 +244,8 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .create_subkey("OpenWithProgids")
         .map_err(|e| format!("Failed to open .json OpenWithProgids: {}", e))?;
     open_with_json
-        .set_value("MDSeeker.Document", &"")
-        .map_err(|e| format!("Failed to associate MDSeeker.Document with .json: {}", e))?;
+        .set_value("MDSeeker.JsonDocument", &"")
+        .map_err(|e| format!("Failed to associate MDSeeker.JsonDocument with .json: {}", e))?;
 
     // 5. HKCU\Software\Classes\Applications\MDSeeker.exe
     let (apps, _) = classes

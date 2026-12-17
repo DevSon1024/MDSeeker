@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <path d="M44 16 H158 L212 70 V240 H44 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M158 16 V70 H212" fill="#FEF3C7" stroke="#1E293B" stroke-width="11" stroke-linejoin="round"/>
+  <!-- Curly Braces { } -->
+  <text x="128" y="128" font-family="Consolas, Segoe UI, monospace" font-weight="800" font-size="68" fill="#D97706" text-anchor="middle">{ }</text>
+  <!-- Amber JSON Badge -->
+  <rect x="56" y="152" width="144" height="58" rx="12" fill="#D97706"/>
+  <text x="128" y="192" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="34" fill="#FFFFFF" text-anchor="middle" letter-spacing="1.5">JSON</text>
+</svg>

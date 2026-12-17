@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { FileText, Eye, Braces } from "lucide-react";
+import { FileText, FileJson, Eye, Braces } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { isJsonDocument } from "@/types/document";
@@ -28,7 +28,15 @@ export function StatusBar() {
     >
       {/* Left: Document info */}
       <div className="flex items-center gap-2 max-w-sm truncate">
-        <FileText className={`w-3.5 h-3.5 flex-shrink-0 ${document ? "text-[var(--fluent-accent)]" : "text-[var(--fluent-text-tertiary)]"}`} />
+        {isJson ? (
+          <FileJson className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
+        ) : (
+          <FileText
+            className={`w-3.5 h-3.5 flex-shrink-0 ${
+              document ? "text-[var(--fluent-accent)]" : "text-[var(--fluent-text-tertiary)]"
+            }`}
+          />
+        )}
         {document ? (
           <Tooltip content={document.canonicalPath} position="top">
             <span className="font-medium text-[var(--fluent-text-primary)] truncate cursor-default">
