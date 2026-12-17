@@ -10,8 +10,9 @@ import {
 } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
 import { json } from "@codemirror/lang-json";
+import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { search, searchKeymap } from "@codemirror/search";
-import { defaultKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { getThemeExtension, themeCompartment } from "./SourceEditorTheme";
 import { SourceSettings } from "@/types/settings";
 import { DEFAULT_SETTINGS } from "@/services/settingsService";
@@ -22,6 +23,7 @@ export const lineWrappingCompartment = new Compartment();
 export const tabSizeCompartment = new Compartment();
 export const typographyCompartment = new Compartment();
 export const languageCompartment = new Compartment();
+export const historyCompartment = new Compartment();
 
 export function getTypographyExtension(
   fontSize: number,
@@ -48,6 +50,7 @@ export interface SourceEditorConfig {
   isDark: boolean;
   language?: "markdown" | "json";
   settings?: SourceSettings;
+  onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
 }
 
@@ -81,9 +84,10 @@ export function createSourceEditorExtensions(config: SourceEditorConfig): Extens
 
     drawSelection(),
 
-    // Strict read-only enforcement
-    EditorState.readOnly.of(true),
-    EditorView.editable.of(false),
+    // Editable history, bracket matching & auto-indent
+    historyCompartment.of(history()),
+    bracketMatching(),
+    indentOnInput(),
 
     // Language support (Markdown or JSON)
     languageCompartment.of(config.language === "json" ? json() : markdown()),
@@ -91,12 +95,24 @@ export function createSourceEditorExtensions(config: SourceEditorConfig): Extens
     // In-editor Search
     search({ top: true }),
 
-    // Standard keyboard shortcuts & search shortcuts
-    keymap.of([...defaultKeymap, ...searchKeymap]),
+    // Standard keyboard shortcuts, history, tab indent & search shortcuts
+    keymap.of([indentWithTab, ...historyKeymap, ...defaultKeymap, ...searchKeymap]),
 
     // Dynamic Theme Compartment
     themeCompartment.of(getThemeExtension(config.isDark)),
   ];
+
+  // Live content change listener
+  if (config.onChange) {
+    const changeHandler = config.onChange;
+    extensions.push(
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) {
+          changeHandler(update.state.doc.toString());
+        }
+      })
+    );
+  }
 
   // Optional scroll listener
   if (config.onScroll) {

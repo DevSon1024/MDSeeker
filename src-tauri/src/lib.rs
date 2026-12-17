@@ -7,7 +7,8 @@ pub mod windows_integration;
 pub use commands::{
     close_window, get_app_info, get_file_metadata, get_pending_files, highlight_code,
     is_default_app_registered, open_default_apps_settings, parse_markdown, peek_pending_files,
-    ping, read_markdown_file, register_default_app, reveal_in_explorer, validate_markdown_file,
+    ping, read_markdown_file, register_default_app, reveal_in_explorer, save_document,
+    validate_markdown_file,
 };
 pub use windows_integration::{process_incoming_args, IncomingFileQueue};
 
@@ -80,6 +81,7 @@ pub fn run() {
             get_app_info,
             ping,
             read_markdown_file,
+            save_document,
             get_file_metadata,
             validate_markdown_file,
             parse_markdown,

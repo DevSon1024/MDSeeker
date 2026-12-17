@@ -29,10 +29,16 @@ pub fn ping(message: Option<String>) -> String {
     }
 }
 
-/// Reads a Markdown file (.md, .markdown) after strictly validating path, extension, UTF-8, and size limits.
+/// Reads a Markdown or JSON file (.md, .markdown, .json) after strictly validating path, extension, UTF-8, and size limits.
 #[tauri::command]
 pub fn read_markdown_file(path: String) -> Result<DocumentResponse, FileErrorResponse> {
     file_manager::read_markdown_file(&path).map_err(|err| err.into())
+}
+
+/// Atomically saves UTF-8 content to a validated Markdown or JSON file.
+#[tauri::command]
+pub fn save_document(path: String, content: String) -> Result<DocumentMetadata, FileErrorResponse> {
+    file_manager::save_document_file(&path, &content).map_err(|err| err.into())
 }
 
 /// Retrieves validated metadata for a Markdown file.

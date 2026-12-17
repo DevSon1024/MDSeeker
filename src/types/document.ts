@@ -31,10 +31,13 @@ export interface ValidationResult {
   error?: FileErrorResponse;
 }
 
+export type DocumentFileType = "markdown" | "json";
+
 export interface LoadedDocument {
   canonicalPath: string;
   fileName: string;
   fileExtension: string;
+  fileType?: DocumentFileType;
   fileSizeBytes: number;
   lastModifiedTimestamp: number | null;
   rawContent: string;
@@ -45,14 +48,19 @@ export interface OpenDocument {
   canonicalPath: string;
   fileName: string;
   fileExtension: string;
+  fileType: DocumentFileType;
   fileSizeBytes: number;
   lastModifiedTimestamp: number | null;
   rawContent: string;
+  savedContent: string;
 
   parsedDocument: import("./markdown").MarkdownDocument | null;
 
   isLoading: boolean;
   isParsing: boolean;
+  isDirty: boolean;
+  isSaving?: boolean;
+  saveError?: string | null;
   error: FileErrorResponse | null;
   parseError: import("./markdown").ParseError | null;
 
@@ -62,6 +70,10 @@ export interface OpenDocument {
   sourceScrollPosition: number;
 
   loadGeneration?: number;
+}
+
+export function inferFileType(extension: string): DocumentFileType {
+  return extension.toLowerCase() === "json" ? "json" : "markdown";
 }
 
 export function isJsonDocument(doc: Pick<LoadedDocument, "fileExtension"> | null | undefined): boolean {

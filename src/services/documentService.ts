@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import {
+  DocumentFileType,
   DocumentMetadata,
   DocumentResponse,
   FileErrorResponse,
@@ -80,6 +81,64 @@ export async function readMarkdownFile(filePath: string): Promise<LoadedDocument
       details: err instanceof Error ? err.message : undefined,
     } as FileErrorResponse;
   }
+}
+
+/**
+ * Atomically saves UTF-8 content to an existing or selected path via Rust backend.
+ */
+export async function saveDocumentToDisk(
+  filePath: string,
+  content: string
+): Promise<DocumentMetadata> {
+  try {
+    return await invoke<DocumentMetadata>("save_document", {
+      path: filePath,
+      content,
+    });
+  } catch (err) {
+    if (typeof err === "object" && err !== null && "code" in err && "message" in err) {
+      throw err as FileErrorResponse;
+    }
+    throw {
+      code: "WRITE_FAILED",
+      message: typeof err === "string" ? err : "Failed to save document.",
+      path: filePath,
+      details: err instanceof Error ? err.message : undefined,
+    } as FileErrorResponse;
+  }
+}
+
+/**
+ * Opens native Windows Save As dialog and writes the file atomically.
+ * Returns null if canceled by user.
+ */
+export async function saveDocumentAsToDisk(
+  content: string,
+  defaultPath: string,
+  fileType: DocumentFileType
+): Promise<DocumentMetadata | null> {
+  const filters =
+    fileType === "json"
+      ? [
+          { name: "JSON Files (*.json)", extensions: ["json"] },
+          { name: "Markdown Documents (*.md, *.markdown)", extensions: ["md", "markdown"] },
+        ]
+      : [
+          { name: "Markdown Documents (*.md, *.markdown)", extensions: ["md", "markdown"] },
+          { name: "JSON Files (*.json)", extensions: ["json"] },
+        ];
+
+  const targetPath = await save({
+    defaultPath,
+    title: "Save Document As",
+    filters,
+  });
+
+  if (!targetPath) {
+    return null;
+  }
+
+  return await saveDocumentToDisk(targetPath, content);
 }
 
 /**

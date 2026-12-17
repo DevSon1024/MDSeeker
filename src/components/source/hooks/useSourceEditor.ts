@@ -9,6 +9,7 @@ import {
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
 import { markdown } from "@codemirror/lang-markdown";
 import { json } from "@codemirror/lang-json";
+import { history } from "@codemirror/commands";
 import {
   createSourceEditorExtensions,
   lineNumbersCompartment,
@@ -17,6 +18,7 @@ import {
   tabSizeCompartment,
   typographyCompartment,
   languageCompartment,
+  historyCompartment,
   getTypographyExtension,
 } from "../SourceEditorExtensions";
 import { getThemeExtension, themeCompartment } from "../SourceEditorTheme";
@@ -27,6 +29,8 @@ interface UseSourceEditorProps {
   content: string;
   isDark: boolean;
   language?: "markdown" | "json";
+  documentId?: string | null;
+  onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
 }
 
@@ -45,11 +49,15 @@ export function useSourceEditor({
   content,
   isDark,
   language = "markdown",
+  documentId,
+  onChange,
   onScroll,
 }: UseSourceEditorProps): SourceEditorHandle {
   const viewRef = useRef<EditorView | null>(null);
   const onScrollRef = useRef(onScroll);
   onScrollRef.current = onScroll;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const sourceSettings = useSettingsStore((s) => s.settings.source);
 
@@ -61,6 +69,11 @@ export function useSourceEditor({
       isDark,
       language,
       settings: sourceSettings,
+      onChange: (nextText) => {
+        if (onChangeRef.current) {
+          onChangeRef.current(nextText);
+        }
+      },
       onScroll: (top, height, client) => {
         if (onScrollRef.current) {
           onScrollRef.current(top, height, client);
@@ -102,6 +115,15 @@ export function useSourceEditor({
       });
     }
   }, [content]);
+
+  // Reset undo history when switching to a different document tab
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: historyCompartment.reconfigure(history()),
+    });
+  }, [documentId]);
 
   // Update theme dynamically using Compartment
   useEffect(() => {

@@ -13,10 +13,11 @@ import { OutlineSidebar } from "@/components/sidebar/OutlineSidebar";
 import { Workspace } from "@/components/workspace/Workspace";
 import { StatusBar } from "@/components/status/StatusBar";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
+import { UnsavedChangesDialog } from "@/components/common/UnsavedChangesDialog";
 import { initIncomingFileService } from "@/services/incomingFileService";
 
 export default function App() {
-  const { initTheme, setViewMode, toggleSidebar, toggleSearch } = useUIStore();
+  const { initTheme, setViewMode, toggleSidebar, toggleSearch, requestCloseDocuments } = useUIStore();
   const { initSettings, openSettings, closeSettings } = useSettingsStore();
   const { initRecentFiles } = useRecentFilesStore();
 
@@ -75,7 +76,20 @@ export default function App() {
         const appWindow = getCurrentWindow();
         unlistenClose = await appWindow.onCloseRequested((event) => {
           flushPendingSettings();
-          const currentDocs = useDocumentStore.getState().documents;
+          const docStore = useDocumentStore.getState();
+          const currentDocs = docStore.documents;
+          if (docStore.hasDirtyDocuments()) {
+            const dirtyCount = currentDocs.filter((d) => d.isDirty).length;
+            const confirmed = window.confirm(
+              `You have unsaved changes in ${dirtyCount} ${
+                dirtyCount === 1 ? "tab" : "tabs"
+              }. Are you sure you want to close MDSeeker without saving?`
+            );
+            if (!confirmed) {
+              event.preventDefault();
+            }
+            return;
+          }
           const { behavior } = useSettingsStore.getState().settings;
           if (behavior.confirmCloseWithMultipleTabs && currentDocs.length > 1) {
             const confirmed = window.confirm(
@@ -110,6 +124,17 @@ export default function App() {
       if (e.altKey && (e.key === "F4" || e.code === "F4")) {
         e.preventDefault();
         closeApplicationWindow();
+        return;
+      }
+
+      // Global Ctrl+S / Ctrl+Shift+S: Save / Save As
+      if (isCtrlOrMeta && (key === "s" || e.code === "KeyS")) {
+        e.preventDefault();
+        if (e.shiftKey) {
+          void useDocumentStore.getState().saveDocumentAs();
+        } else {
+          void useDocumentStore.getState().saveDocument();
+        }
         return;
       }
 
@@ -163,6 +188,10 @@ export default function App() {
             activatePreviousTab();
           } else if (key === "w") {
             e.preventDefault();
+            if (documents.some((d) => d.isDirty)) {
+              requestCloseDocuments(documents.map((d) => d.id));
+              return;
+            }
             const { behavior } = useSettingsStore.getState().settings;
             if (behavior.confirmCloseWithMultipleTabs && documents.length > 1) {
               if (window.confirm("Are you sure you want to close all open tabs?")) {
@@ -202,7 +231,10 @@ export default function App() {
           openDocumentDialog();
         } else if (key === "w") {
           e.preventDefault();
-          if (documents.length > 0 || document) {
+          const activeDoc = useDocumentStore.getState().getActiveDocument();
+          if (activeDoc?.isDirty) {
+            requestCloseDocuments([activeDoc.id]);
+          } else if (documents.length > 0 || document) {
             closeDocument();
           }
         } else if (["1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(key)) {
@@ -230,8 +262,9 @@ export default function App() {
     activateTabByIndex,
     openSettings,
     closeSettings,
+    requestCloseDocuments,
     document,
-    documents.length,
+    documents,
   ]);
 
   // Drag and Drop Integration
@@ -383,6 +416,9 @@ export default function App() {
 
       {/* 6. Settings & Preferences Dialog */}
       <SettingsDialog />
+
+      {/* 7. Unsaved Changes Confirmation Dialog */}
+      <UnsavedChangesDialog />
     </div>
   );
 }

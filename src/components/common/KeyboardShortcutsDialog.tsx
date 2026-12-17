@@ -26,6 +26,8 @@ const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
     title: "Document & Tabs",
     shortcuts: [
       { label: "Open Document", keys: ["Ctrl", "O"] },
+      { label: "Save Document", keys: ["Ctrl", "S"] },
+      { label: "Save Document As", keys: ["Ctrl", "Shift", "S"] },
       { label: "Close Active Tab", keys: ["Ctrl", "W"] },
       { label: "Close All Tabs", keys: ["Ctrl", "Shift", "W"] },
       { label: "Switch to Tab 1–9", keys: ["Ctrl", "1–9"] },

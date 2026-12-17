@@ -111,7 +111,7 @@ describe("Workspace Component", () => {
     render(<Workspace />);
 
     expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
-    expect(screen.getByText("READ-ONLY")).toBeDefined();
+    expect(screen.getByText("Markdown")).toBeDefined();
     expect(screen.getByText("sample.md")).toBeDefined();
   });
 

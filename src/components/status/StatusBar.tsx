@@ -1,15 +1,22 @@
+import { useMemo } from "react";
 import { FileText, Eye, Braces } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { isJsonDocument } from "@/types/document";
+import { parseJsonSafe } from "@/components/json/jsonGraphLayout";
 import { formatFileSize } from "@/components/workspace/EmptyWorkspace";
 import { Tooltip } from "@/components/common/Tooltip";
 
 export function StatusBar() {
   const { viewMode } = useUIStore();
-  const { document, parsedDocument, isParsing } = useDocumentStore();
+  const { document, parsedDocument, isParsing, isDirty, isSaving, saveError } = useDocumentStore();
 
   const isJson = isJsonDocument(document);
+  const jsonValid = useMemo(() => {
+    if (!isJson || !document) return true;
+    return parseJsonSafe(document.rawContent).ok;
+  }, [isJson, document]);
+
   const formattedMode = isJson && viewMode === "reading"
     ? "Visual"
     : viewMode.charAt(0).toUpperCase() + viewMode.slice(1);
@@ -52,6 +59,15 @@ export function StatusBar() {
           <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
             <Braces className="w-3 h-3 text-[var(--fluent-accent)]" />
             <span>JSON</span>
+            <span
+              className={`px-1.5 py-0.2 rounded-[var(--fluent-radius-xs)] text-[10px] font-medium ${
+                jsonValid
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {jsonValid ? "Valid JSON" : "JSON Error"}
+            </span>
             <span>·</span>
             <span>{document.rawContent.split("\n").length.toLocaleString()} lines</span>
             <span>·</span>
@@ -88,6 +104,26 @@ export function StatusBar() {
         </div>
 
         <div className="h-3 w-[1px] bg-[var(--fluent-border-divider)]" />
+
+        {document && (
+          <>
+            <span
+              className={`text-[10.5px] font-medium ${
+                saveError
+                  ? "text-rose-500"
+                  : isSaving
+                  ? "text-[var(--fluent-accent)]"
+                  : isDirty
+                  ? "text-amber-500"
+                  : "text-emerald-600 dark:text-emerald-400"
+              }`}
+              title={saveError || undefined}
+            >
+              {saveError ? "Save Failed" : isSaving ? "Saving..." : isDirty ? "Modified" : "Saved"}
+            </span>
+            <div className="h-3 w-[1px] bg-[var(--fluent-border-divider)]" />
+          </>
+        )}
 
         {/* Encoding standard Windows defaults */}
         <div className="text-[var(--fluent-text-tertiary)]">

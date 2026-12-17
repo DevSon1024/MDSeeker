@@ -5,6 +5,7 @@ import { TabContextMenu } from "./TabContextMenu";
 import { Tooltip } from "@/components/common/Tooltip";
 import { useDocumentStore } from "@/stores/documentStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useUIStore } from "@/stores/uiStore";
 
 export function TabBar() {
   const {
@@ -19,6 +20,7 @@ export function TabBar() {
     openDocumentDialog,
     reorderDocuments,
   } = useDocumentStore();
+  const requestCloseDocuments = useUIStore((s) => s.requestCloseDocuments);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -62,6 +64,7 @@ export function TabBar() {
           isActive: doc.id === activeDocumentId,
           isLoading: doc.isLoading || doc.isParsing,
           hasError: !!(doc.error || doc.parseError),
+          isModified: doc.isDirty,
         }))
       : document
       ? [
@@ -72,6 +75,7 @@ export function TabBar() {
             isActive: true,
             isLoading: false,
             hasError: false,
+            isModified: false,
           },
         ]
       : [];
@@ -103,6 +107,16 @@ export function TabBar() {
               isActive: tabDoc.isActive,
               isLoading: tabDoc.isLoading,
               hasError: tabDoc.hasError,
+              isModified: tabDoc.isModified,
+            };
+
+            const handleCloseRequest = (id: string) => {
+              const target = documents.find((d) => d.id === id);
+              if (target?.isDirty) {
+                requestCloseDocuments([id]);
+              } else {
+                closeDocument(id);
+              }
             };
 
             return (
@@ -111,7 +125,7 @@ export function TabBar() {
                 tab={tabItem}
                 draggable={documents.length > 0}
                 onSelect={(id) => setActiveDocument(id)}
-                onClose={(id) => closeDocument(id)}
+                onClose={handleCloseRequest}
                 onContextMenu={(id, e) => handleContextMenu(id, e)}
                 onDragStart={() => setDraggedIndex(idx)}
                 onDragOver={(e) => e.preventDefault()}
@@ -151,10 +165,37 @@ export function TabBar() {
           isOnlyTab={documents.length <= 1}
           isLastTab={contextMenu.index === documents.length - 1}
           onClose={() => setContextMenu(null)}
-          onCloseTab={(id) => closeDocument(id)}
-          onCloseOtherTabs={(id) => closeOtherDocuments(id)}
-          onCloseTabsToTheRight={(id) => closeTabsToTheRight(id)}
+          onCloseTab={(id) => {
+            const target = documents.find((d) => d.id === id);
+            if (target?.isDirty) {
+              requestCloseDocuments([id]);
+            } else {
+              closeDocument(id);
+            }
+          }}
+          onCloseOtherTabs={(id) => {
+            const otherDirty = documents.filter((d) => d.id !== id && d.isDirty);
+            if (otherDirty.length > 0) {
+              requestCloseDocuments(documents.filter((d) => d.id !== id).map((d) => d.id));
+            } else {
+              closeOtherDocuments(id);
+            }
+          }}
+          onCloseTabsToTheRight={(id) => {
+            const idx = documents.findIndex((d) => d.id === id);
+            if (idx === -1) return;
+            const rightDocs = documents.slice(idx + 1);
+            if (rightDocs.some((d) => d.isDirty)) {
+              requestCloseDocuments(rightDocs.map((d) => d.id));
+            } else {
+              closeTabsToTheRight(id);
+            }
+          }}
           onCloseAllTabs={() => {
+            if (documents.some((d) => d.isDirty)) {
+              requestCloseDocuments(documents.map((d) => d.id));
+              return;
+            }
             const { behavior } = useSettingsStore.getState().settings;
             if (behavior.confirmCloseWithMultipleTabs && documents.length > 1) {
               if (window.confirm("Are you sure you want to close all open tabs?")) {

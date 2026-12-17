@@ -9,6 +9,7 @@ export interface UIState {
   viewMode: ViewMode;
   isMaximized: boolean;
   isSearchOpen: boolean;
+  pendingCloseIds: string[] | null;
 
   setTheme: (theme: AppTheme) => void;
   toggleSidebar: () => void;
@@ -16,6 +17,8 @@ export interface UIState {
   setViewMode: (mode: ViewMode) => void;
   setIsMaximized: (max: boolean) => void;
   toggleSearch: () => void;
+  requestCloseDocuments: (ids: string[]) => void;
+  clearPendingClose: () => void;
   initTheme: () => void;
 }
 
@@ -48,6 +51,7 @@ export const useUIStore = create<UIState>((set) => ({
   viewMode: "reading",
   isMaximized: false,
   isSearchOpen: false,
+  pendingCloseIds: null,
 
   setTheme: (theme: AppTheme) => {
     try {
@@ -68,6 +72,10 @@ export const useUIStore = create<UIState>((set) => ({
   setIsMaximized: (max: boolean) => set({ isMaximized: max }),
 
   toggleSearch: () => set((state) => ({ isSearchOpen: !state.isSearchOpen })),
+
+  requestCloseDocuments: (ids: string[]) => set({ pendingCloseIds: ids.length > 0 ? ids : null }),
+
+  clearPendingClose: () => set({ pendingCloseIds: null }),
 
   initTheme: () => {
     let savedTheme: AppTheme = "system";

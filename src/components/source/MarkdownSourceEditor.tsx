@@ -9,6 +9,7 @@ export interface MarkdownSourceEditorProps {
   content: string;
   fileName?: string;
   language?: "markdown" | "json";
+  onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
   showSyncToggle?: boolean;
   isSyncEnabled?: boolean;
@@ -21,6 +22,7 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
       content,
       fileName,
       language = "markdown",
+      onChange,
       onScroll,
       showSyncToggle,
       isSyncEnabled,
@@ -56,8 +58,44 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
     const activeDocumentId = useDocumentStore((s) => s.activeDocumentId);
     const getActiveDocument = useDocumentStore((s) => s.getActiveDocument);
     const updateDocumentScrollPosition = useDocumentStore((s) => s.updateDocumentScrollPosition);
+    const updateDocumentContent = useDocumentStore((s) => s.updateDocumentContent);
+    const saveDocument = useDocumentStore((s) => s.saveDocument);
+    const saveDocumentAs = useDocumentStore((s) => s.saveDocumentAs);
+    const isDirty = useDocumentStore((s) => s.isDirty);
+    const isSaving = useDocumentStore((s) => s.isSaving);
     const isSearchOpen = useUIStore((s) => s.isSearchOpen);
     const toggleSearch = useUIStore((s) => s.toggleSearch);
+
+    const handleContentChange = useCallback(
+      (nextText: string) => {
+        if (onChange) {
+          onChange(nextText);
+        } else if (activeDocumentId) {
+          updateDocumentContent(activeDocumentId, nextText);
+        }
+      },
+      [onChange, activeDocumentId, updateDocumentContent]
+    );
+
+    const handleFormatJson = useCallback((): string | null => {
+      try {
+        const parsed = JSON.parse(content);
+        handleContentChange(JSON.stringify(parsed, null, 2));
+        return null;
+      } catch (err) {
+        return err instanceof Error ? err.message : "Invalid JSON syntax";
+      }
+    }, [content, handleContentChange]);
+
+    const handleMinifyJson = useCallback((): string | null => {
+      try {
+        const parsed = JSON.parse(content);
+        handleContentChange(JSON.stringify(parsed));
+        return null;
+      } catch (err) {
+        return err instanceof Error ? err.message : "Invalid JSON syntax";
+      }
+    }, [content, handleContentChange]);
 
     const handleScroll = useCallback(
       (scrollTop: number, scrollHeight: number, clientHeight: number) => {
@@ -76,6 +114,8 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
       content,
       isDark,
       language,
+      documentId: activeDocumentId,
+      onChange: handleContentChange,
       onScroll: handleScroll,
     });
 
@@ -107,6 +147,12 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
           lineCount={lineCount}
           charCount={content.length}
           rawContent={content}
+          isDirty={isDirty}
+          isSaving={isSaving}
+          onSave={activeDocumentId ? () => void saveDocument(activeDocumentId) : undefined}
+          onSaveAs={activeDocumentId ? () => void saveDocumentAs(activeDocumentId) : undefined}
+          onFormatJson={language === "json" ? handleFormatJson : undefined}
+          onMinifyJson={language === "json" ? handleMinifyJson : undefined}
           showSyncToggle={showSyncToggle}
           isSyncEnabled={isSyncEnabled}
           onToggleSync={onToggleSync}

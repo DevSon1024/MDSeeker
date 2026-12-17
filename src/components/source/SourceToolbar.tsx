@@ -1,5 +1,17 @@
 import { useState } from "react";
-import { FileCode, Lock, Copy, Check, Link2, Unlink } from "lucide-react";
+import {
+  FileCode,
+  Copy,
+  Check,
+  Link2,
+  Unlink,
+  Save,
+  FilePlus2,
+  Wand2,
+  Minimize2,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 import { Tooltip } from "@/components/common/Tooltip";
 
 interface SourceToolbarProps {
@@ -8,6 +20,12 @@ interface SourceToolbarProps {
   lineCount: number;
   charCount: number;
   rawContent: string;
+  isDirty?: boolean;
+  isSaving?: boolean;
+  onSave?: () => void;
+  onSaveAs?: () => void;
+  onFormatJson?: () => string | null;
+  onMinifyJson?: () => string | null;
   showSyncToggle?: boolean;
   isSyncEnabled?: boolean;
   onToggleSync?: () => void;
@@ -19,11 +37,18 @@ export function SourceToolbar({
   lineCount,
   charCount,
   rawContent,
+  isDirty = false,
+  isSaving = false,
+  onSave,
+  onSaveAs,
+  onFormatJson,
+  onMinifyJson,
   showSyncToggle,
   isSyncEnabled = true,
   onToggleSync,
 }: SourceToolbarProps) {
   const [copied, setCopied] = useState(false);
+  const [formatError, setFormatError] = useState<string | null>(null);
 
   const handleCopyAll = async () => {
     try {
@@ -35,38 +60,130 @@ export function SourceToolbar({
     }
   };
 
+  const handleFormat = () => {
+    if (!onFormatJson) return;
+    const err = onFormatJson();
+    setFormatError(err);
+    if (err) {
+      setTimeout(() => setFormatError(null), 3500);
+    }
+  };
+
+  const handleMinify = () => {
+    if (!onMinifyJson) return;
+    const err = onMinifyJson();
+    setFormatError(err);
+    if (err) {
+      setTimeout(() => setFormatError(null), 3500);
+    }
+  };
+
   return (
     <div
       role="toolbar"
       aria-label="Source editor toolbar"
-      className="h-[34px] flex items-center justify-between px-3 border-b border-[var(--fluent-border-divider)] bg-[var(--fluent-bg-mica)] text-[11px] text-[var(--fluent-text-secondary)] select-none flex-shrink-0"
+      className="h-[34px] flex items-center justify-between px-3 border-b border-[var(--fluent-border-divider)] bg-[var(--fluent-bg-mica)] text-[11px] text-[var(--fluent-text-secondary)] select-none flex-shrink-0 gap-2"
     >
-      {/* Left: File, language, and read-only status */}
-      <div className="flex items-center gap-2 max-w-sm truncate">
+      {/* Left: File, language, and modified status */}
+      <div className="flex items-center gap-2 min-w-0 truncate">
         <div className="flex items-center gap-1.5 font-medium text-[var(--fluent-text-primary)] truncate">
           <FileCode className="w-3.5 h-3.5 text-[var(--fluent-accent)] flex-shrink-0" />
           <span className="truncate">{fileName || "source.md"}</span>
         </div>
 
-        <span className="px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-bg-subtle-hover)] border border-[var(--fluent-border-subtle)] text-[10px] font-mono text-[var(--fluent-text-tertiary)]">
+        <span className="px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-bg-subtle-hover)] border border-[var(--fluent-border-subtle)] text-[10px] font-mono text-[var(--fluent-text-tertiary)] flex-shrink-0">
           {language === "json" ? "JSON" : "Markdown"}
         </span>
 
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-bg-subtle-hover)] text-[10px] font-semibold text-[var(--fluent-text-tertiary)]">
-          <Lock className="w-2.5 h-2.5" />
-          READ-ONLY
-        </span>
+        {isDirty && (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-accent-subtle)] text-[10px] font-semibold text-[var(--fluent-accent)] flex-shrink-0">
+            Modified
+          </span>
+        )}
+
+        {formatError && (
+          <span
+            role="status"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-600 dark:text-rose-400 truncate max-w-[200px]"
+            title={formatError}
+          >
+            <AlertCircle className="w-2.5 h-2.5 flex-shrink-0" />
+            <span className="truncate">{formatError}</span>
+          </span>
+        )}
       </div>
 
-      {/* Right: Line count, Search, Sync toggle, Copy action */}
-      <div className="flex items-center gap-2.5">
-        <div className="hidden sm:flex items-center gap-1.5 text-[var(--fluent-text-tertiary)] font-mono text-[10.5px]">
+      {/* Right: Stats, JSON format/minify, Save, Save As, Sync toggle, Copy */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="hidden md:flex items-center gap-1.5 text-[var(--fluent-text-tertiary)] font-mono text-[10.5px] mr-1">
           <span>{lineCount.toLocaleString()} lines</span>
           <span>·</span>
           <span>{charCount.toLocaleString()} chars</span>
         </div>
 
-        <div className="h-3 w-[1px] bg-[var(--fluent-border-divider)] hidden sm:block" />
+        {language === "json" && onFormatJson && (
+          <Tooltip content="Format JSON (2-space indent)" position="bottom">
+            <button
+              type="button"
+              onClick={handleFormat}
+              aria-label="Format JSON"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-sm)] border border-[var(--fluent-border-subtle)] bg-[var(--fluent-bg-card)] hover:bg-[var(--fluent-bg-subtle-hover)] text-[10.5px] text-[var(--fluent-text-primary)] transition-colors"
+            >
+              <Wand2 className="w-3 h-3 text-[var(--fluent-accent)]" />
+              <span className="hidden sm:inline">Format</span>
+            </button>
+          </Tooltip>
+        )}
+
+        {language === "json" && onMinifyJson && (
+          <Tooltip content="Minify JSON" position="bottom">
+            <button
+              type="button"
+              onClick={handleMinify}
+              aria-label="Minify JSON"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-sm)] border border-[var(--fluent-border-subtle)] bg-[var(--fluent-bg-card)] hover:bg-[var(--fluent-bg-subtle-hover)] text-[10.5px] text-[var(--fluent-text-primary)] transition-colors"
+            >
+              <Minimize2 className="w-3 h-3 text-[var(--fluent-text-secondary)]" />
+              <span className="hidden sm:inline">Minify</span>
+            </button>
+          </Tooltip>
+        )}
+
+        {onSave && (
+          <Tooltip content="Save (Ctrl+S)" position="bottom">
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={!isDirty || isSaving}
+              aria-label="Save document"
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--fluent-radius-sm)] text-[10.5px] font-medium transition-colors ${
+                isDirty
+                  ? "bg-[var(--fluent-accent)] text-white hover:opacity-90"
+                  : "border border-[var(--fluent-border-subtle)] bg-[var(--fluent-bg-card)] text-[var(--fluent-text-tertiary)] opacity-60 cursor-not-allowed"
+              }`}
+            >
+              {isSaving ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Save className="w-3 h-3" />
+              )}
+              <span className="hidden sm:inline">Save</span>
+            </button>
+          </Tooltip>
+        )}
+
+        {onSaveAs && (
+          <Tooltip content="Save As (Ctrl+Shift+S)" position="bottom">
+            <button
+              type="button"
+              onClick={onSaveAs}
+              aria-label="Save document as"
+              className="p-1 rounded-[var(--fluent-radius-sm)] text-[var(--fluent-text-secondary)] hover:text-[var(--fluent-text-primary)] hover:bg-[var(--fluent-bg-subtle-hover)] transition-colors"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+            </button>
+          </Tooltip>
+        )}
 
         {/* Sync Scroll Toggle in Split View */}
         {showSyncToggle && onToggleSync && (
@@ -105,7 +222,7 @@ export function SourceToolbar({
             ) : (
               <>
                 <Copy className="w-3 h-3" />
-                <span>Copy All</span>
+                <span className="hidden sm:inline">Copy All</span>
               </>
             )}
           </button>

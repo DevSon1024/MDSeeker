@@ -37,12 +37,11 @@ describe("MarkdownSourceEditor Component", () => {
     expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
     expect(screen.getByText("readme.md")).toBeDefined();
     expect(screen.getByText("Markdown")).toBeDefined();
-    expect(screen.getByText("READ-ONLY")).toBeDefined();
     expect(screen.getByText("3 lines")).toBeDefined();
     expect(screen.getByText(/chars/)).toBeDefined();
   });
 
-  it("enforces read-only behavior in CodeMirror editor instance", () => {
+  it("enables editable CodeMirror editor instance", () => {
     const { container } = render(
       <MarkdownSourceEditor
         content={sampleContent}
@@ -55,8 +54,7 @@ describe("MarkdownSourceEditor Component", () => {
 
     const cmContent = container.querySelector(".cm-content");
     expect(cmContent).not.toBeNull();
-    // In Happy-DOM / CodeMirror, contenteditable is false for read-only
-    expect(cmContent?.getAttribute("contenteditable")).toBe("false");
+    expect(cmContent?.getAttribute("contenteditable")).toBe("true");
   });
 
   it("copies full source text to clipboard when Copy All is clicked", async () => {

@@ -20,6 +20,11 @@ pub enum FileError {
         path: String,
         reason: String,
     },
+    WriteFailed {
+        path: String,
+        reason: String,
+    },
+    InvalidPath(String),
 }
 
 impl fmt::Display for FileError {
@@ -31,7 +36,7 @@ impl fmt::Display for FileError {
             FileError::UnsupportedExtension(path) => {
                 write!(
                     f,
-                    "Unsupported file format for '{}'. Only .md and .markdown are supported.",
+                    "Unsupported file format for '{}'. Only .md, .markdown, and .json are supported.",
                     path
                 )
             }
@@ -58,6 +63,12 @@ impl fmt::Display for FileError {
             FileError::ReadFailed { path, reason } => {
                 write!(f, "Failed to read file '{}': {}", path, reason)
             }
+            FileError::WriteFailed { path, reason } => {
+                write!(f, "Failed to write file '{}': {}", path, reason)
+            }
+            FileError::InvalidPath(path) => {
+                write!(f, "Invalid file path: '{}'", path)
+            }
         }
     }
 }
@@ -75,7 +86,8 @@ impl From<FileError> for FileErrorResponse {
             },
             FileError::UnsupportedExtension(path) => FileErrorResponse {
                 code: "UNSUPPORTED_EXTENSION".to_string(),
-                message: "Only Markdown documents (.md, .markdown) are supported.".to_string(),
+                message: "Only Markdown (.md, .markdown) and JSON (.json) documents are supported."
+                    .to_string(),
                 path: Some(path),
                 details: None,
             },
@@ -120,6 +132,19 @@ impl From<FileError> for FileErrorResponse {
                 message: "An error occurred while reading the file.".to_string(),
                 path: Some(path),
                 details: Some(reason),
+            },
+            FileError::WriteFailed { path, reason } => FileErrorResponse {
+                code: "WRITE_FAILED".to_string(),
+                message: "An error occurred while saving the file.".to_string(),
+                path: Some(path),
+                details: Some(reason),
+            },
+            FileError::InvalidPath(path) => FileErrorResponse {
+                code: "INVALID_PATH".to_string(),
+                message: "The specified file path is invalid or its parent folder does not exist."
+                    .to_string(),
+                path: Some(path),
+                details: None,
             },
         }
     }

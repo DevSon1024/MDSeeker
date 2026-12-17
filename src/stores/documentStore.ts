@@ -1,7 +1,17 @@
 import { create } from "zustand";
-import { FileErrorResponse, LoadedDocument, OpenDocument } from "@/types/document";
+import {
+  FileErrorResponse,
+  inferFileType,
+  LoadedDocument,
+  OpenDocument,
+} from "@/types/document";
 import { MarkdownDocument, ParseError } from "@/types/markdown";
-import { openMarkdownFileDialog, readMarkdownFile } from "@/services/documentService";
+import {
+  openMarkdownFileDialog,
+  readMarkdownFile,
+  saveDocumentAsToDisk,
+  saveDocumentToDisk,
+} from "@/services/documentService";
 import { parseMarkdown } from "@/services/markdownService";
 import { persistSession } from "@/services/settingsService";
 import { useSettingsStore } from "./settingsStore";
@@ -18,6 +28,9 @@ export interface DocumentState {
   parsedDocument: MarkdownDocument | null;
   isLoading: boolean;
   isParsing: boolean;
+  isDirty: boolean;
+  isSaving: boolean;
+  saveError: string | null;
   error: FileErrorResponse | null;
   parseError: ParseError | null;
 
@@ -28,6 +41,10 @@ export interface DocumentState {
   openDocumentDialog: () => Promise<void>;
   loadDocumentByPath: (filePath: string) => Promise<string | null>;
   openDocument: (filePath: string) => Promise<string | null>;
+  updateDocumentContent: (id: string, content: string) => void;
+  saveDocument: (id?: string) => Promise<boolean>;
+  saveDocumentAs: (id?: string) => Promise<boolean>;
+  hasDirtyDocuments: () => boolean;
   closeDocument: (id?: string) => void;
   closeActiveDocument: () => void;
   closeOtherDocuments: (id: string) => void;
@@ -47,6 +64,18 @@ export interface DocumentState {
 
 // Generation tracking per document to prevent stale async results from overwriting newer state
 const documentGenerations = new Map<string, number>();
+
+// Monotonic per-document parse revision & debounce timers for live editing
+const parseRevisions = new Map<string, number>();
+const parseDebounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function clearLiveParseTimer(id: string) {
+  const existingTimer = parseDebounceTimers.get(id);
+  if (existingTimer) {
+    clearTimeout(existingTimer);
+    parseDebounceTimers.delete(id);
+  }
+}
 
 // In-flight loading promises to deduplicate rapid concurrent open requests
 const inFlightLoadPromises = new Map<string, Promise<string | null>>();
@@ -97,6 +126,9 @@ function syncActiveState(documents: OpenDocument[], activeDocumentId: string | n
       parsedDocument: null,
       isLoading: false,
       isParsing: false,
+      isDirty: false,
+      isSaving: false,
+      saveError: null,
       error: null,
       parseError: null,
     };
@@ -121,6 +153,9 @@ function syncActiveState(documents: OpenDocument[], activeDocumentId: string | n
     parsedDocument: activeDoc.parsedDocument,
     isLoading: activeDoc.isLoading,
     isParsing: activeDoc.isParsing,
+    isDirty: activeDoc.isDirty,
+    isSaving: !!activeDoc.isSaving,
+    saveError: activeDoc.saveError ?? null,
     error: activeDoc.error,
     parseError: activeDoc.parseError,
   };
@@ -134,6 +169,9 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
   parsedDocument: null,
   isLoading: false,
   isParsing: false,
+  isDirty: false,
+  isSaving: false,
+  saveError: null,
   error: null,
   parseError: null,
   isDraggingOver: false,
@@ -191,12 +229,17 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
         canonicalPath: filePath,
         fileName: rawFileName,
         fileExtension: rawExtension,
+        fileType: inferFileType(rawExtension),
         fileSizeBytes: 0,
         lastModifiedTimestamp: null,
         rawContent: "",
+        savedContent: "",
         parsedDocument: null,
         isLoading: true,
         isParsing: false,
+        isDirty: false,
+        isSaving: false,
+        saveError: null,
         error: null,
         parseError: null,
         lastAccessedAt: Date.now(),
@@ -249,11 +292,16 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
               canonicalPath: loaded.canonicalPath,
               fileName: loaded.fileName,
               fileExtension: loaded.fileExtension,
+              fileType: inferFileType(loaded.fileExtension),
               fileSizeBytes: loaded.fileSizeBytes,
               lastModifiedTimestamp: loaded.lastModifiedTimestamp,
               rawContent: loaded.rawContent,
+              savedContent: loaded.rawContent,
               isLoading: false,
               isParsing: !isJson,
+              isDirty: false,
+              isSaving: false,
+              saveError: null,
               error: null,
             };
           }
@@ -349,6 +397,192 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
     set(syncActiveState(updated, id));
   },
 
+  updateDocumentContent: (id: string, content: string) => {
+    const targetDoc = get().documents.find((d) => d.id === id);
+    if (!targetDoc) return;
+
+    if (targetDoc.rawContent === content) return;
+
+    const nextRevision = (parseRevisions.get(id) || 0) + 1;
+    parseRevisions.set(id, nextRevision);
+    clearLiveParseTimer(id);
+
+    const isDirty = content !== targetDoc.savedContent;
+    const isMarkdown = targetDoc.fileType === "markdown";
+
+    const updated = get().documents.map((d) =>
+      d.id === id
+        ? {
+            ...d,
+            rawContent: content,
+            isDirty,
+            saveError: null,
+          }
+        : d
+    );
+    set(syncActiveState(updated, get().activeDocumentId));
+
+    if (!isMarkdown) return;
+
+    const timer = setTimeout(async () => {
+      parseDebounceTimers.delete(id);
+      if (parseRevisions.get(id) !== nextRevision) return;
+      if (!get().documents.some((d) => d.id === id)) return;
+
+      try {
+        const parsed = await parseMarkdown(content);
+        if (
+          parseRevisions.get(id) === nextRevision &&
+          get().documents.some((d) => d.id === id)
+        ) {
+          const docsWithAst = get().documents.map((d) =>
+            d.id === id
+              ? {
+                  ...d,
+                  parsedDocument: parsed,
+                  isParsing: false,
+                  parseError: null,
+                }
+              : d
+          );
+          set(syncActiveState(docsWithAst, get().activeDocumentId));
+        }
+      } catch (parseErr) {
+        if (
+          parseRevisions.get(id) === nextRevision &&
+          get().documents.some((d) => d.id === id)
+        ) {
+          const docsWithError = get().documents.map((d) =>
+            d.id === id
+              ? {
+                  ...d,
+                  parseError: parseErr as ParseError,
+                  isParsing: false,
+                }
+              : d
+          );
+          set(syncActiveState(docsWithError, get().activeDocumentId));
+        }
+      }
+    }, 150);
+
+    parseDebounceTimers.set(id, timer);
+  },
+
+  saveDocument: async (id?: string): Promise<boolean> => {
+    const targetId = id || get().activeDocumentId;
+    if (!targetId) return false;
+
+    const targetDoc = get().documents.find((d) => d.id === targetId);
+    if (!targetDoc) return false;
+
+    const contentSnapshot = targetDoc.rawContent;
+    const savingDocs = get().documents.map((d) =>
+      d.id === targetId ? { ...d, isSaving: true, saveError: null } : d
+    );
+    set(syncActiveState(savingDocs, get().activeDocumentId));
+
+    try {
+      const meta = await saveDocumentToDisk(targetDoc.canonicalPath, contentSnapshot);
+      const savedDocs = get().documents.map((d) => {
+        if (d.id !== targetId) return d;
+        return {
+          ...d,
+          canonicalPath: meta.canonical_path,
+          fileName: meta.file_name,
+          fileExtension: meta.file_extension,
+          fileType: inferFileType(meta.file_extension),
+          fileSizeBytes: meta.file_size_bytes,
+          lastModifiedTimestamp: meta.last_modified_timestamp,
+          savedContent: contentSnapshot,
+          isDirty: d.rawContent !== contentSnapshot,
+          isSaving: false,
+          saveError: null,
+        };
+      });
+      set(syncActiveState(savedDocs, get().activeDocumentId));
+      return true;
+    } catch (err) {
+      const message =
+        err && typeof err === "object" && "message" in err
+          ? String((err as FileErrorResponse).message)
+          : err instanceof Error
+          ? err.message
+          : "Failed to save document.";
+      const failedDocs = get().documents.map((d) =>
+        d.id === targetId ? { ...d, isSaving: false, saveError: message } : d
+      );
+      set(syncActiveState(failedDocs, get().activeDocumentId));
+      return false;
+    }
+  },
+
+  saveDocumentAs: async (id?: string): Promise<boolean> => {
+    const targetId = id || get().activeDocumentId;
+    if (!targetId) return false;
+
+    const targetDoc = get().documents.find((d) => d.id === targetId);
+    if (!targetDoc) return false;
+
+    const contentSnapshot = targetDoc.rawContent;
+    const savingDocs = get().documents.map((d) =>
+      d.id === targetId ? { ...d, isSaving: true, saveError: null } : d
+    );
+    set(syncActiveState(savingDocs, get().activeDocumentId));
+
+    try {
+      const meta = await saveDocumentAsToDisk(
+        contentSnapshot,
+        targetDoc.canonicalPath,
+        targetDoc.fileType
+      );
+      if (!meta) {
+        const canceledDocs = get().documents.map((d) =>
+          d.id === targetId ? { ...d, isSaving: false } : d
+        );
+        set(syncActiveState(canceledDocs, get().activeDocumentId));
+        return false;
+      }
+
+      useRecentFilesStore.getState().addRecentFile(meta.canonical_path, meta.file_name);
+
+      const savedDocs = get().documents.map((d) => {
+        if (d.id !== targetId) return d;
+        return {
+          ...d,
+          canonicalPath: meta.canonical_path,
+          fileName: meta.file_name,
+          fileExtension: meta.file_extension,
+          fileType: inferFileType(meta.file_extension),
+          fileSizeBytes: meta.file_size_bytes,
+          lastModifiedTimestamp: meta.last_modified_timestamp,
+          savedContent: contentSnapshot,
+          isDirty: d.rawContent !== contentSnapshot,
+          isSaving: false,
+          saveError: null,
+        };
+      });
+      set(syncActiveState(savedDocs, get().activeDocumentId));
+      return true;
+    } catch (err) {
+      const message =
+        err && typeof err === "object" && "message" in err
+          ? String((err as FileErrorResponse).message)
+          : err instanceof Error
+          ? err.message
+          : "Failed to save document.";
+      const failedDocs = get().documents.map((d) =>
+        d.id === targetId ? { ...d, isSaving: false, saveError: message } : d
+      );
+      set(syncActiveState(failedDocs, get().activeDocumentId));
+      return false;
+    }
+  },
+
+  hasDirtyDocuments: (): boolean => {
+    return get().documents.some((d) => d.isDirty);
+  },
+
   getActiveDocument: (): OpenDocument | null => {
     return get().documents.find((d) => d.id === get().activeDocumentId) || null;
   },
@@ -406,6 +640,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
     }
 
     documentGenerations.delete(targetId);
+    parseRevisions.delete(targetId);
+    clearLiveParseTimer(targetId);
     set(syncActiveState(remaining, nextActiveId));
   },
 
@@ -436,6 +672,11 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
 
   closeAllDocuments: () => {
     documentGenerations.clear();
+    parseRevisions.clear();
+    for (const timer of parseDebounceTimers.values()) {
+      clearTimeout(timer);
+    }
+    parseDebounceTimers.clear();
     set(syncActiveState([], null));
   },
 

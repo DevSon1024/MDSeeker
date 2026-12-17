@@ -2,6 +2,7 @@ pub mod errors;
 pub mod reader;
 pub mod types;
 pub mod validation;
+pub mod writer;
 
 pub use errors::FileError;
 pub use reader::{get_metadata, read_markdown_file, validate_file};
@@ -9,6 +10,7 @@ pub use types::{
     DocumentMetadata, DocumentResponse, FileErrorResponse, ValidationResult, MAX_FILE_SIZE_BYTES,
     SUPPORTED_EXTENSIONS,
 };
+pub use writer::save_document_file;
 
 #[cfg(test)]
 mod tests {

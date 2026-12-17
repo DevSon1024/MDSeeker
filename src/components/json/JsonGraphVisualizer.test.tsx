@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import {
   buildJsonGraphLayout,
   detectColorSwatch,
@@ -107,7 +107,34 @@ describe("JsonGraphVisualizer & JsonWorkspace", () => {
 
     rerender(<JsonWorkspace document={doc} viewMode="split" />);
     expect(screen.getByRole("separator", { name: "Resize JSON split panels" })).toBeDefined();
-    expect(screen.getByRole("region", { name: "JSON visual graph canvas" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "JSON tree preview" })).toBeDefined();
+  });
+
+  it("keeps last valid preview dimmed with error banner when invalid JSON is typed", () => {
+    const validDoc: LoadedDocument = {
+      canonicalPath: "C:\\data\\live.json",
+      fileName: "live.json",
+      fileExtension: "json",
+      fileSizeBytes: 20,
+      lastModifiedTimestamp: Date.now(),
+      rawContent: '{"status":"ok"}',
+    };
+
+    const { rerender } = render(<JsonWorkspace document={validDoc} viewMode="split" />);
+    expect(screen.getByText("Valid JSON")).toBeDefined();
+    const preview = screen.getByRole("region", { name: "JSON tree preview" });
+    expect(within(preview).getByText('"ok"')).toBeDefined();
+
+    rerender(
+      <JsonWorkspace
+        document={{ ...validDoc, rawContent: '{"status":' }}
+        viewMode="split"
+      />
+    );
+    expect(screen.getByText("JSON Error")).toBeDefined();
+    expect(screen.getByText(/Invalid JSON Syntax/i)).toBeDefined();
+    expect(screen.getByText("Showing last valid preview")).toBeDefined();
+    expect(within(screen.getByRole("region", { name: "JSON tree preview" })).getByText('"ok"')).toBeDefined();
   });
 
   it("handles rapid pointer pan and release without null ref errors", () => {
@@ -133,6 +160,6 @@ describe("JsonGraphVisualizer & JsonWorkspace", () => {
     };
 
     render(<JsonWorkspace document={badDoc} viewMode="reading" />);
-    expect(screen.getByText("Invalid JSON Syntax")).toBeDefined();
+    expect(screen.getByText(/Invalid JSON Syntax/i)).toBeDefined();
   });
 });
