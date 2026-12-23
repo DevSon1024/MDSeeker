@@ -31,7 +31,7 @@ export interface ValidationResult {
   error?: FileErrorResponse;
 }
 
-export type DocumentFileType = "markdown" | "mdx" | "json" | "csv";
+export type DocumentFileType = "markdown" | "mdx" | "json" | "csv" | "svg";
 
 export interface LoadedDocument {
   canonicalPath: string;
@@ -77,6 +77,7 @@ export function inferFileType(extension: string): DocumentFileType {
   if (lower === "json") return "json";
   if (lower === "mdx") return "mdx";
   if (lower === "csv") return "csv";
+  if (lower === "svg") return "svg";
   return "markdown";
 }
 
@@ -93,4 +94,11 @@ export function isCsvDocument(
 ): boolean {
   if (!doc) return false;
   return (doc.fileType ?? inferFileType(doc.fileExtension)) === "csv";
+}
+
+export function isSvgDocument(
+  doc: Pick<LoadedDocument, "fileExtension" | "fileType"> | null | undefined
+): boolean {
+  if (!doc) return false;
+  return (doc.fileType ?? inferFileType(doc.fileExtension)) === "svg";
 }
