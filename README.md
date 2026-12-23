@@ -1,6 +1,6 @@
 # MDSeeker
 
-[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](https://github.com/devson/mdseeker)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/devson/mdseeker)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4.svg)](https://microsoft.com/windows)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 

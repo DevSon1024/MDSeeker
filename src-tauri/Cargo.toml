@@ -1,6 +1,6 @@
 [package]
 name = "mdseeker"
-version = "0.2.0"
+version = "0.3.0"
 description = "MDSeeker - Lightweight Windows-first Markdown & JSON Viewer and Editor"
 authors = ["Devson1024"]
 license = "MIT"
