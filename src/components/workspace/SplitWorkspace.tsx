@@ -4,8 +4,9 @@ import { MarkdownDocument } from "@/types/markdown";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
 import { SourceEditorHandle } from "@/components/source/hooks/useSourceEditor";
-import { isMdxDocument } from "@/types/document";
+import { inferFileType, isCsvDocument } from "@/types/document";
 import { useDocumentStore } from "@/stores/documentStore";
+import { CsvPreview } from "@/components/csv/CsvPreview";
 import { AlertTriangle } from "lucide-react";
 
 interface SplitWorkspaceProps {
@@ -146,25 +147,33 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
         style={{ width: `${splitRatio * 100}%` }}
         className="h-full overflow-hidden flex flex-col min-w-[240px] border-r border-[var(--fluent-border-divider)]"
       >
-        <div
-          ref={readerScrollRef}
-          onScroll={handleReaderScroll}
-          role="region"
-          aria-label="Split reading pane"
-          className="flex-1 h-full overflow-y-auto px-6 py-8"
-        >
-          {parsedDocument ? (
-            <MarkdownContent
-              document={parsedDocument}
-              docPath={document.canonicalPath}
-            />
-          ) : (
-            <div className="p-4 rounded-[var(--fluent-radius-md)] bg-rose-500/10 border border-rose-500/30 text-[12px] flex items-center gap-2 text-rose-600 dark:text-rose-400">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-              <span>Could not parse formatted AST. Inspect raw source in the adjacent panel.</span>
-            </div>
-          )}
-        </div>
+        {isCsvDocument(document) ? (
+          <CsvPreview
+            ref={readerScrollRef}
+            onScroll={handleReaderScroll}
+            rawContent={document.rawContent}
+          />
+        ) : (
+          <div
+            ref={readerScrollRef}
+            onScroll={handleReaderScroll}
+            role="region"
+            aria-label="Split reading pane"
+            className="flex-1 h-full overflow-y-auto px-6 py-8"
+          >
+            {parsedDocument ? (
+              <MarkdownContent
+                document={parsedDocument}
+                docPath={document.canonicalPath}
+              />
+            ) : (
+              <div className="p-4 rounded-[var(--fluent-radius-md)] bg-rose-500/10 border border-rose-500/30 text-[12px] flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                <span>Could not parse formatted AST. Inspect raw source in the adjacent panel.</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Center Draggable Resizer Divider */}
@@ -197,7 +206,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
           ref={sourceEditorRef}
           content={document.rawContent}
           fileName={document.fileName}
-          language={isMdxDocument(document) ? "mdx" : "markdown"}
+          language={inferFileType(document.fileExtension)}
           onScroll={handleSourceScroll}
           showSyncToggle={true}
           isSyncEnabled={isSyncEnabled}

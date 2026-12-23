@@ -1,4 +1,4 @@
-use crate::file_manager::validation::validate_path;
+use crate::file_manager::validation::{is_supported_document_path, validate_path};
 use std::path::{Path, PathBuf};
 
 /// Processes raw incoming command-line arguments and returns a list of valid, canonicalized Markdown file paths.
@@ -46,19 +46,8 @@ pub fn process_incoming_args(args: &[String], cwd: &str) -> Vec<String> {
         };
 
         // Quick extension check before hitting filesystem
-        let ext_opt = resolved_path.extension().and_then(|e| e.to_str());
-        match ext_opt {
-            Some(ext) => {
-                let ext_lower = ext.to_lowercase();
-                if ext_lower != "md"
-                    && ext_lower != "markdown"
-                    && ext_lower != "mdx"
-                    && ext_lower != "json"
-                {
-                    continue;
-                }
-            }
-            None => continue,
+        if !is_supported_document_path(&resolved_path) {
+            continue;
         }
 
         // Strict filesystem validation and canonicalization
@@ -252,6 +241,29 @@ mod tests {
                 .to_string_lossy()
                 .to_string()
         );
+    }
+
+    #[test]
+    fn test_process_accepts_csv_and_rejects_unsupported_and_extensionless() {
+        let dir = TempTestDir::new("csv_args");
+        let csv = dir.create_file("data.csv", b"a,b\n1,2\n");
+        let _makefile = dir.create_file("Makefile", b"all:");
+        let _random = dir.create_file("randomfile", b"text");
+        let _png = dir.create_file("icon.png", b"PNG");
+        let _zip = dir.create_file("bundle.zip", b"ZIP");
+
+        let cwd = dir.path.to_string_lossy().to_string();
+        let args = vec![
+            "data.csv".to_string(),
+            "Makefile".to_string(),
+            "randomfile".to_string(),
+            "icon.png".to_string(),
+            "bundle.zip".to_string(),
+        ];
+
+        let res = process_incoming_args(&args, &cwd);
+        assert_eq!(res.len(), 1);
+        assert!(res.contains(&dunce::canonicalize(&csv).unwrap().to_string_lossy().to_string()));
     }
 
     #[test]

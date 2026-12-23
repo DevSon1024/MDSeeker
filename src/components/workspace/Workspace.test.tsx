@@ -67,7 +67,7 @@ describe("Workspace Component", () => {
 
   it("renders EmptyWorkspace welcome screen when no document is open", () => {
     render(<Workspace />);
-    expect(screen.getByText("Open Markdown File")).toBeDefined();
+    expect(screen.getByText("Open File")).toBeDefined();
     expect(screen.getByText("or drag and drop files anywhere")).toBeDefined();
   });
 
@@ -144,5 +144,32 @@ describe("Workspace Component", () => {
     expect(screen.getByText("AST generation failed")).toBeDefined();
     expect(screen.getByText(/Could not parse formatted AST/)).toBeDefined();
     expect(screen.getByText(/# Sample Document/)).toBeDefined();
+  });
+
+  it("routes csv documents to CsvPreview in reading and split modes", () => {
+    const csvDoc: LoadedDocument = {
+      canonicalPath: "C:/docs/data.csv",
+      fileName: "data.csv",
+      fileExtension: "csv",
+      fileType: "csv",
+      fileSizeBytes: 64,
+      lastModifiedTimestamp: 1700000000000,
+      rawContent: "Name,Role\nAlice,Engineer",
+    };
+
+    useDocumentStore.setState({
+      document: csvDoc,
+      parsedDocument: null,
+    });
+    useUIStore.setState({ viewMode: "reading" });
+
+    const { rerender } = render(<Workspace />);
+    expect(screen.getByRole("region", { name: "CSV table preview" })).toBeDefined();
+    expect(screen.getByText("Alice")).toBeDefined();
+
+    useUIStore.setState({ viewMode: "split" });
+    rerender(<Workspace />);
+    expect(screen.getByRole("region", { name: "CSV table preview" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
   });
 });

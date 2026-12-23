@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useDocumentStore } from "./documentStore";
 import * as docService from "@/services/documentService";
 import * as mdService from "@/services/markdownService";
-import { FileErrorResponse, LoadedDocument } from "@/types/document";
+import { FileErrorResponse, LoadedDocument, inferFileType } from "@/types/document";
 import { MarkdownDocument } from "@/types/markdown";
 
 vi.mock("@/services/documentService", () => ({
@@ -429,6 +429,43 @@ describe("useDocumentStore", () => {
       expect(docAState?.sourceScrollPosition).toBe(120);
       expect(docBState?.readerScrollPosition).toBe(500);
       expect(docBState?.sourceScrollPosition).toBe(0);
+    });
+  });
+
+  describe("CSV support", () => {
+    it("infers fileType accurately from extensions", () => {
+      expect(inferFileType("csv")).toBe("csv");
+      expect(inferFileType("CSV")).toBe("csv");
+      expect(inferFileType("json")).toBe("json");
+      expect(inferFileType("mdx")).toBe("mdx");
+      expect(inferFileType("md")).toBe("markdown");
+    });
+
+    it("opens, edits, tracks dirty state, and skips AST parsing for .csv documents", async () => {
+      const csvDoc: LoadedDocument = {
+        canonicalPath: "C:/docs/data.csv",
+        fileName: "data.csv",
+        fileExtension: "csv",
+        fileSizeBytes: 20,
+        lastModifiedTimestamp: 1700000000000,
+        rawContent: "name,age\nAlice,30\n",
+      };
+
+      vi.mocked(docService.readMarkdownFile).mockResolvedValueOnce(csvDoc);
+
+      await useDocumentStore.getState().openDocument("C:/docs/data.csv");
+
+      expect(mdService.parseMarkdown).not.toHaveBeenCalled();
+
+      const docs = useDocumentStore.getState().documents;
+      expect(docs[0].fileType).toBe("csv");
+      expect(docs[0].parsedDocument).toBeNull();
+
+      useDocumentStore.getState().updateDocumentContent("C:/docs/data.csv", "name,age\nBob,31\n");
+
+      const updated = useDocumentStore.getState().documents;
+      expect(updated[0].isDirty).toBe(true);
+      expect(mdService.parseMarkdown).not.toHaveBeenCalled();
     });
   });
 });

@@ -33,10 +33,10 @@ export function EmptyWorkspace() {
           <div className="p-4 rounded-2xl bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] shadow-[var(--fluent-shadow-flyout)] flex flex-col items-center gap-2">
             <ArrowDownToLine className="w-8 h-8 text-[var(--fluent-accent)] animate-bounce" />
             <span className="text-[14px] font-semibold text-[var(--fluent-text-primary)]">
-              Drop Markdown, MDX, or JSON file to open
+              Drop supported file to open
             </span>
             <span className="text-[12px] text-[var(--fluent-text-secondary)]">
-              Supports .md, .markdown, .mdx, and .json
+              Supports .md, .markdown, .mdx, .json, and .csv
             </span>
           </div>
         </div>
@@ -250,7 +250,7 @@ export function EmptyWorkspace() {
               className="fluent-primary-btn w-full max-w-xs justify-center py-2.5 text-[13px]"
             >
               <FolderOpen className="w-4 h-4" />
-              <span>Open Markdown File</span>
+              <span>Open File</span>
             </button>
           </div>
 
@@ -262,7 +262,7 @@ export function EmptyWorkspace() {
 
           {/* Supported Extension Badges & Keyboard Shortcut Hints */}
           <div className="pt-2 flex flex-col items-center gap-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               <span className="text-[11px] text-[var(--fluent-text-tertiary)] mr-1">Supported:</span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
                 .md
@@ -275,6 +275,9 @@ export function EmptyWorkspace() {
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
                 .json
+              </span>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
+                .csv
               </span>
             </div>
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { FileText, FileJson, X, Loader2, AlertCircle } from "lucide-react";
+import { FileText, FileJson, Table as TableIcon, X, Loader2, AlertCircle } from "lucide-react";
 import { Tooltip } from "@/components/common/Tooltip";
 import { DocumentFileType } from "@/types/document";
 
@@ -77,6 +77,14 @@ export function DocumentTab({
             tab.isActive
               ? "text-amber-500"
               : "text-amber-500/70 group-hover:text-amber-500"
+          }`}
+        />
+      ) : tab.fileType === "csv" ? (
+        <TableIcon
+          className={`w-3.5 h-3.5 flex-shrink-0 ${
+            tab.isActive
+              ? "text-emerald-500"
+              : "text-emerald-500/70 group-hover:text-emerald-500"
           }`}
         />
       ) : (

@@ -3,21 +3,23 @@ use crate::file_manager::types::{MAX_FILE_SIZE_BYTES, SUPPORTED_EXTENSIONS};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Validates that the file has a supported extension (.md, .markdown, .mdx, or .json, case-insensitive).
-pub fn validate_extension(path: &Path) -> Result<String, FileError> {
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .ok_or_else(|| FileError::UnsupportedExtension(path.to_string_lossy().to_string()))?;
+/// Returns true if the path has a supported extension (.md, .markdown, .mdx, .json, or .csv).
+pub fn is_supported_document_path(path: &Path) -> bool {
+    validate_extension(path).is_ok()
+}
 
-    let ext_lower = ext.to_lowercase();
-    if SUPPORTED_EXTENSIONS.contains(&ext_lower.as_str()) {
-        Ok(ext_lower)
-    } else {
-        Err(FileError::UnsupportedExtension(
-            path.to_string_lossy().to_string(),
-        ))
+/// Validates that the file has a supported extension (.md, .markdown, .mdx, .json, or .csv, case-insensitive).
+pub fn validate_extension(path: &Path) -> Result<String, FileError> {
+    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+        let ext_lower = ext.to_lowercase();
+        if SUPPORTED_EXTENSIONS.contains(&ext_lower.as_str()) {
+            return Ok(ext_lower);
+        }
     }
+
+    Err(FileError::UnsupportedExtension(
+        path.to_string_lossy().to_string(),
+    ))
 }
 
 /// Validates path existence, canonicalization, regular file status, extension, and size limits.

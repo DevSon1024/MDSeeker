@@ -47,11 +47,12 @@ export function getTypographyExtension(
   });
 }
 
-export type SourceLanguage = "markdown" | "mdx" | "json";
+export type SourceLanguage = "markdown" | "mdx" | "json" | "csv";
 
 export function getLanguageExtension(language: SourceLanguage = "markdown"): Extension {
   if (language === "json") return json();
   if (language === "mdx") return markdown({ defaultCodeLanguage: tsxLanguage });
+  if (language === "csv") return [];
   return markdown();
 }
 

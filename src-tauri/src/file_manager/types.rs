@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 pub const MAX_FILE_SIZE_BYTES: u64 = 20 * 1024 * 1024;
 
 /// Supported document file extensions (lowercase).
-pub const SUPPORTED_EXTENSIONS: &[&str] = &["md", "markdown", "mdx", "json"];
+pub const SUPPORTED_EXTENSIONS: &[&str] = &["md", "markdown", "mdx", "json", "csv"];
 
 /// Structured document response returned to the frontend upon successful file read.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -220,11 +220,29 @@ mod tests {
     }
 
     #[test]
+    fn test_atomic_save_csv_file() {
+        let dir = TempWriteDir::new("csv_save");
+
+        let csv_path = dir.path.join("report.csv");
+        let csv_meta = save_document_file(&csv_path.to_string_lossy(), "col1,col2\n1,2\n")
+            .expect("Failed to save .csv");
+        assert_eq!(csv_meta.file_extension, "csv");
+        assert_eq!(fs::read_to_string(&csv_path).unwrap(), "col1,col2\n1,2\n");
+    }
+
+    #[test]
     fn test_save_rejects_unsupported_extension_and_missing_parent() {
         let dir = TempWriteDir::new("reject");
-        let bad_ext = dir.path.join("script.exe");
-        let err1 = save_document_file(&bad_ext.to_string_lossy(), "data").unwrap_err();
-        assert!(matches!(err1, FileError::UnsupportedExtension(_)));
+        for name in ["script.exe", "image.png", "archive.zip", "Makefile", "randomfile", "LICENSE"] {
+            let bad = dir.path.join(name);
+            let err = save_document_file(&bad.to_string_lossy(), "data").unwrap_err();
+            assert!(
+                matches!(err, FileError::UnsupportedExtension(_)),
+                "Expected UnsupportedExtension for {}, got {:?}",
+                name,
+                err
+            );
+        }
 
         let missing_dir = dir.path.join("nonexistent_folder").join("file.md");
         let err2 = save_document_file(&missing_dir.to_string_lossy(), "data").unwrap_err();
