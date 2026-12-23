@@ -65,7 +65,8 @@ Rules:
 ## 5. Windows Integration, Security, and Permissions
 
 - Tauri 2 permissions: Grant only explicit permissions required for desktop capabilities in `src-tauri/capabilities/default.json`.
-- File associations: Handle `.md` and `.markdown` files passed via CLI arguments or Windows File Explorer double-click.
+- File associations: Handle `.md`, `.markdown`, `.mdx`, and `.json` files passed via CLI arguments or Windows File Explorer double-click.
+- Dedicated file-type icons (default rule for new extensions): Whenever support for a new file extension is added, always create a separate, distinct `<ext>-file.svg` and `<ext>-file.ico` in `src-tauri/icons/`, bundle the `.ico` in `src-tauri/tauri.conf.json` (`bundle.resources` and a dedicated `bundle.fileAssociations` entry), and register a dedicated ProgID + `DefaultIcon` in `src-tauri/src/windows_integration/registry.rs` so each format renders its own unique icon in Windows Explorer.
 - Single-instance behavior: Forward second-instance CLI arguments to the running primary instance and bring the window to focus. Never launch duplicate application windows.
 - Default app preferences: Never silently override Windows default-app preferences.
 - Local resource access: Restrict local resource loading to the directory of the currently open document. Prevent directory traversal attacks (`../`).

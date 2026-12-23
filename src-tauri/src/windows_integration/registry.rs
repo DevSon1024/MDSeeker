@@ -90,6 +90,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .map_err(|e| format!("Failed to set ApplicationIcon: {}", e))?;
 
     let md_icon_value = resolve_file_icon_value(&exe_path_buf, "md-file.ico", &exe_path);
+    let mdx_icon_value = resolve_file_icon_value(&exe_path_buf, "mdx-file.ico", &exe_path);
     let json_icon_value = resolve_file_icon_value(&exe_path_buf, "json-file.ico", &exe_path);
 
     let (file_assoc, _) = capabilities
@@ -102,7 +103,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value(".markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set .markdown association: {}", e))?;
     file_assoc
-        .set_value(".mdx", &"MDSeeker.Document")
+        .set_value(".mdx", &"MDSeeker.MdxDocument")
         .map_err(|e| format!("Failed to set .mdx association: {}", e))?;
     file_assoc
         .set_value(".json", &"MDSeeker.JsonDocument")
@@ -114,6 +115,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     mime_assoc
         .set_value("text/markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set MIME association: {}", e))?;
+    mime_assoc
+        .set_value("text/mdx", &"MDSeeker.MdxDocument")
+        .map_err(|e| format!("Failed to set MDX MIME association: {}", e))?;
     mime_assoc
         .set_value("application/json", &"MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to set JSON MIME association: {}", e))?;
@@ -160,7 +164,45 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value("", &format!("\"{}\" \"%1\"", exe_path))
         .map_err(|e| format!("Failed to set ProgID open command: {}", e))?;
 
-    // 3b. HKCU\Software\Classes\MDSeeker.JsonDocument (JSON ProgID with distinct icon)
+    // 3b. HKCU\Software\Classes\MDSeeker.MdxDocument (MDX ProgID with distinct icon)
+    let (mdx_prog_id, _) = classes
+        .create_subkey("MDSeeker.MdxDocument")
+        .map_err(|e| format!("Failed to create ProgID MDSeeker.MdxDocument: {}", e))?;
+    mdx_prog_id
+        .set_value("", &"MDX Document")
+        .map_err(|e| format!("Failed to set MDX ProgID default description: {}", e))?;
+    mdx_prog_id
+        .set_value("FriendlyTypeName", &"MDX Document")
+        .map_err(|e| format!("Failed to set MDX FriendlyTypeName: {}", e))?;
+    mdx_prog_id
+        .set_value("CurVer", &"MDSeeker.MdxDocument")
+        .map_err(|e| format!("Failed to set MDX CurVer: {}", e))?;
+
+    let (mdx_prog_icon, _) = mdx_prog_id
+        .create_subkey("DefaultIcon")
+        .map_err(|e| format!("Failed to create MDX ProgID DefaultIcon: {}", e))?;
+    mdx_prog_icon
+        .set_value("", &mdx_icon_value)
+        .map_err(|e| format!("Failed to set MDX ProgID icon: {}", e))?;
+
+    let (mdx_prog_shell, _) = mdx_prog_id
+        .create_subkey("shell")
+        .map_err(|e| format!("Failed to create MDX ProgID shell: {}", e))?;
+    let (mdx_prog_open, _) = mdx_prog_shell
+        .create_subkey("open")
+        .map_err(|e| format!("Failed to create MDX ProgID open verb: {}", e))?;
+    mdx_prog_open
+        .set_value("FriendlyAppName", &"MDSeeker")
+        .map_err(|e| format!("Failed to set MDX ProgID FriendlyAppName: {}", e))?;
+
+    let (mdx_prog_cmd, _) = mdx_prog_open
+        .create_subkey("command")
+        .map_err(|e| format!("Failed to create MDX ProgID command: {}", e))?;
+    mdx_prog_cmd
+        .set_value("", &format!("\"{}\" \"%1\"", exe_path))
+        .map_err(|e| format!("Failed to set MDX ProgID open command: {}", e))?;
+
+    // 3c. HKCU\Software\Classes\MDSeeker.JsonDocument (JSON ProgID with distinct icon)
     let (json_prog_id, _) = classes
         .create_subkey("MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to create ProgID MDSeeker.JsonDocument: {}", e))?;
@@ -243,16 +285,24 @@ pub fn register_windows_default_app() -> Result<(), String> {
     let (dot_mdx, _) = classes
         .create_subkey(".mdx")
         .map_err(|e| format!("Failed to open .mdx class: {}", e))?;
-    let _ = dot_mdx.set_value("", &"MDSeeker.Document");
+    let _ = dot_mdx.set_value("", &"MDSeeker.MdxDocument");
     if let Ok((dot_mdx_icon, _)) = dot_mdx.create_subkey("DefaultIcon") {
-        let _ = dot_mdx_icon.set_value("", &md_icon_value);
+        let _ = dot_mdx_icon.set_value("", &mdx_icon_value);
     }
     let (open_with_mdx, _) = dot_mdx
         .create_subkey("OpenWithProgids")
         .map_err(|e| format!("Failed to open .mdx OpenWithProgids: {}", e))?;
+    let _ = open_with_mdx.delete_value("MDSeeker.Document");
     open_with_mdx
-        .set_value("MDSeeker.Document", &"")
-        .map_err(|e| format!("Failed to associate MDSeeker.Document with .mdx: {}", e))?;
+        .set_value("MDSeeker.MdxDocument", &"")
+        .map_err(|e| format!("Failed to associate MDSeeker.MdxDocument with .mdx: {}", e))?;
+
+    // If Tauri NSIS installer created "MDX Document" ProgID, point its DefaultIcon to mdx-file.ico
+    if let Ok(nsis_mdx_prog_id) = classes.open_subkey_with_flags("MDX Document", KEY_ALL_ACCESS) {
+        if let Ok((nsis_mdx_icon, _)) = nsis_mdx_prog_id.create_subkey("DefaultIcon") {
+            let _ = nsis_mdx_icon.set_value("", &mdx_icon_value);
+        }
+    }
 
     let (dot_json, _) = classes
         .create_subkey(".json")

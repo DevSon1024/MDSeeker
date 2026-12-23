@@ -49,19 +49,28 @@
     ],
     "resources": [
       "icons/md-file.ico",
+      "icons/mdx-file.ico",
       "icons/json-file.ico"
     ],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/installer-icon.ico"
       }
     },
     "fileAssociations": [
       {
-        "ext": ["md", "markdown", "mdx"],
+        "ext": ["md", "markdown"],
         "name": "Markdown Document",
         "description": "Markdown formatted document",
         "mimeType": "text/markdown",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["mdx"],
+        "name": "MDX Document",
+        "description": "Markdown with JSX document",
+        "mimeType": "text/mdx",
         "role": "Viewer"
       },
       {

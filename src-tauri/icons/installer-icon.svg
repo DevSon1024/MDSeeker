@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Main Vibrant Fluent Blue Document Gradient -->
+    <linearGradient id="pageGrad" x1="80" y1="24" x2="432" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+
+    <!-- Folded Corner Gradient -->
+    <linearGradient id="foldGrad" x1="308" y1="24" x2="424" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+
+    <!-- Subtle Back Page Stack Layer -->
+    <linearGradient id="stackGrad" x1="100" y1="440" x2="412" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+
+    <!-- Installer Badge Gradient (Windows 11 Emerald/Teal) -->
+    <linearGradient id="badgeGrad" x1="312" y1="304" x2="472" y2="484" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+
+    <!-- Soft Shadow Under Document -->
+    <filter id="dropShadow" x="52" y="16" width="408" height="488" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.35"/>
+    </filter>
+
+    <!-- Soft Shadow Under Installer Badge -->
+    <filter id="badgeShadow" x="284" y="288" width="220" height="220" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- No background: Standalone Layered Fluent Document -->
+  <g filter="url(#dropShadow)">
+    <!-- Subtle Stacked Bottom Edge -->
+    <rect x="92" y="420" width="328" height="68" rx="28" fill="url(#stackGrad)"/>
+    <rect x="84" y="408" width="344" height="66" rx="28" fill="#BAE6FD"/>
+
+    <!-- Primary Document Body -->
+    <path d="M80 60 C80 40.1177 96.1177 24 116 24 H308 L432 148 V424 C432 443.882 415.882 460 396 460 H116 C96.1177 460 80 443.882 80 424 V60 Z" fill="url(#pageGrad)"/>
+
+    <!-- Crisp Top Edge Highlight -->
+    <path d="M116 26 H307 L430 149 V424 C430 442.778 414.778 458 396 458 H116 C97.2223 458 82 442.778 82 424 V60 C82 41.2223 97.2223 26 116 26 Z" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="4"/>
+
+    <!-- Folded Top-Right Corner -->
+    <path d="M308 24 V116 C308 133.673 322.327 148 340 148 H432 L308 24 Z" fill="url(#foldGrad)"/>
+  </g>
+
+  <!-- Bold White Markdown "M" + Down Arrow -->
+  <path d="M142 262 V174 L190 228 L238 174 V262" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M312 174 V254 M282 224 L312 256 L342 224" stroke="#E0F2FE" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Clean Content Bars -->
+  <rect x="140" y="324" width="164" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.92"/>
+  <rect x="140" y="372" width="132" height="22" rx="11" fill="#BAE6FD" fill-opacity="0.85"/>
+
+  <!-- Installer Setup Badge (Bottom-Right) -->
+  <g filter="url(#badgeShadow)">
+    <circle cx="394" cy="394" r="96" fill="url(#badgeGrad)" stroke="#FFFFFF" stroke-width="10"/>
+    <!-- Download / Install Arrow + Tray -->
+    <path d="M394 342 V412 M360 382 L394 416 L428 382" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M352 436 H436" stroke="#ECFDF5" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>
