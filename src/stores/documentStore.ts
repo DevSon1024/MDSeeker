@@ -222,14 +222,14 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
       documentGenerations.set(docId, generation);
 
       const rawFileName = filePath.split(/[/\\]/).pop() || filePath;
-      const rawExtension = rawFileName.includes(".") ? rawFileName.split(".").pop() || "md" : "md";
+      const rawExtension = rawFileName.includes(".") ? rawFileName.split(".").pop() || "" : "";
 
       const newDoc: OpenDocument = {
         id: docId,
         canonicalPath: filePath,
         fileName: rawFileName,
         fileExtension: rawExtension,
-        fileType: inferFileType(rawExtension),
+        fileType: inferFileType(rawExtension, rawFileName),
         fileSizeBytes: 0,
         lastModifiedTimestamp: null,
         rawContent: "",
@@ -282,7 +282,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           return duplicateCanonical.id;
         }
 
-        const isJson = loaded.fileExtension.toLowerCase() === "json";
+        const resolvedType = inferFileType(loaded.fileExtension, loaded.fileName);
+        const shouldParseMarkdown = resolvedType === "markdown" || resolvedType === "mdx";
 
         // Update document with loaded file details
         const updatedDocs = get().documents.map((d) => {
@@ -292,13 +293,13 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
               canonicalPath: loaded.canonicalPath,
               fileName: loaded.fileName,
               fileExtension: loaded.fileExtension,
-              fileType: inferFileType(loaded.fileExtension),
+              fileType: resolvedType,
               fileSizeBytes: loaded.fileSizeBytes,
               lastModifiedTimestamp: loaded.lastModifiedTimestamp,
               rawContent: loaded.rawContent,
               savedContent: loaded.rawContent,
               isLoading: false,
-              isParsing: !isJson,
+              isParsing: shouldParseMarkdown,
               isDirty: false,
               isSaving: false,
               saveError: null,
@@ -310,7 +311,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
 
         set(syncActiveState(updatedDocs, get().activeDocumentId));
 
-        if (isJson) {
+        if (!shouldParseMarkdown) {
           return docId;
         }
 
@@ -493,7 +494,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           canonicalPath: meta.canonical_path,
           fileName: meta.file_name,
           fileExtension: meta.file_extension,
-          fileType: inferFileType(meta.file_extension),
+          fileType: inferFileType(meta.file_extension, meta.file_name),
           fileSizeBytes: meta.file_size_bytes,
           lastModifiedTimestamp: meta.last_modified_timestamp,
           savedContent: contentSnapshot,
@@ -555,7 +556,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           canonicalPath: meta.canonical_path,
           fileName: meta.file_name,
           fileExtension: meta.file_extension,
-          fileType: inferFileType(meta.file_extension),
+          fileType: inferFileType(meta.file_extension, meta.file_name),
           fileSizeBytes: meta.file_size_bytes,
           lastModifiedTimestamp: meta.last_modified_timestamp,
           savedContent: contentSnapshot,

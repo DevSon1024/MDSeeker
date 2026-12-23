@@ -31,7 +31,7 @@ export interface ValidationResult {
   error?: FileErrorResponse;
 }
 
-export type DocumentFileType = "markdown" | "mdx" | "json";
+export type DocumentFileType = "markdown" | "mdx" | "json" | "csv" | "license";
 
 export interface LoadedDocument {
   canonicalPath: string;
@@ -72,10 +72,26 @@ export interface OpenDocument {
   loadGeneration?: number;
 }
 
-export function inferFileType(extension: string): DocumentFileType {
-  const lower = extension.toLowerCase();
+const LICENSE_FILENAMES = new Set(["license", "licence", "copying", "notice"]);
+const LICENSE_PREFIXES = ["license-", "licence-"];
+
+export function inferFileType(extensionOrPath: string, fileName?: string): DocumentFileType {
+  const lower = extensionOrPath.toLowerCase();
   if (lower === "json") return "json";
   if (lower === "mdx") return "mdx";
+  if (lower === "csv") return "csv";
+  if (lower === "license") return "license";
+
+  const candidate = (fileName ?? extensionOrPath).split(/[/\\]/).pop()?.toLowerCase() ?? "";
+  if (candidate && !candidate.includes(".")) {
+    if (
+      LICENSE_FILENAMES.has(candidate) ||
+      LICENSE_PREFIXES.some((prefix) => candidate.startsWith(prefix) && candidate.length > prefix.length)
+    ) {
+      return "license";
+    }
+  }
+
   return "markdown";
 }
 
@@ -85,4 +101,18 @@ export function isJsonDocument(doc: Pick<LoadedDocument, "fileExtension"> | null
 
 export function isMdxDocument(doc: Pick<LoadedDocument, "fileExtension"> | null | undefined): boolean {
   return !!doc && doc.fileExtension.toLowerCase() === "mdx";
+}
+
+export function isCsvDocument(
+  doc: Pick<LoadedDocument, "fileExtension" | "fileName" | "fileType"> | null | undefined
+): boolean {
+  if (!doc) return false;
+  return (doc.fileType ?? inferFileType(doc.fileExtension, doc.fileName)) === "csv";
+}
+
+export function isLicenseDocument(
+  doc: Pick<LoadedDocument, "fileExtension" | "fileName" | "fileType"> | null | undefined
+): boolean {
+  if (!doc) return false;
+  return (doc.fileType ?? inferFileType(doc.fileExtension, doc.fileName)) === "license";
 }

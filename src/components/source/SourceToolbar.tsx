@@ -94,7 +94,15 @@ export function SourceToolbar({
         </div>
 
         <span className="px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-bg-subtle-hover)] border border-[var(--fluent-border-subtle)] text-[10px] font-mono text-[var(--fluent-text-tertiary)] flex-shrink-0">
-          {language === "json" ? "JSON" : language === "mdx" ? "MDX" : "Markdown"}
+          {language === "json"
+            ? "JSON"
+            : language === "mdx"
+            ? "MDX"
+            : language === "csv"
+            ? "CSV"
+            : language === "license"
+            ? "LICENSE"
+            : "Markdown"}
         </span>
 
         {isDirty && (

@@ -21,20 +21,24 @@ export async function openMarkdownFileDialog(): Promise<string | null> {
       title: "Open Document",
       filters: [
         {
-          name: "Supported Documents (*.md, *.markdown, *.mdx, *.json)",
-          extensions: ["md", "markdown", "mdx", "json"],
+          name: "Supported Files (*.md, *.markdown, *.mdx, *.json, *.csv)",
+          extensions: ["md", "markdown", "mdx", "json", "csv"],
         },
         {
-          name: "Markdown & MDX Documents (*.md, *.markdown, *.mdx)",
+          name: "Markdown & MDX (*.md, *.markdown, *.mdx)",
           extensions: ["md", "markdown", "mdx"],
-        },
-        {
-          name: "MDX Documents (*.mdx)",
-          extensions: ["mdx"],
         },
         {
           name: "JSON Files (*.json)",
           extensions: ["json"],
+        },
+        {
+          name: "CSV Files (*.csv)",
+          extensions: ["csv"],
+        },
+        {
+          name: "LICENSE & All Text Files (*)",
+          extensions: ["*"],
         },
       ],
     });
@@ -122,7 +126,17 @@ export async function saveDocumentAsToDisk(
   fileType: DocumentFileType
 ): Promise<DocumentMetadata | null> {
   const filters =
-    fileType === "json"
+    fileType === "csv"
+      ? [
+          { name: "CSV Files (*.csv)", extensions: ["csv"] },
+          { name: "LICENSE & All Text Files (*)", extensions: ["*"] },
+        ]
+      : fileType === "license"
+      ? [
+          { name: "LICENSE & All Text Files (*)", extensions: ["*"] },
+          { name: "Markdown Documents (*.md, *.markdown)", extensions: ["md", "markdown"] },
+        ]
+      : fileType === "json"
       ? [
           { name: "JSON Files (*.json)", extensions: ["json"] },
           { name: "Markdown & MDX (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },
@@ -136,6 +150,7 @@ export async function saveDocumentAsToDisk(
       : [
           { name: "Markdown Documents (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },
           { name: "JSON Files (*.json)", extensions: ["json"] },
+          { name: "CSV Files (*.csv)", extensions: ["csv"] },
         ];
 
   const targetPath = await save({

@@ -1,6 +1,6 @@
 import { useDocumentStore } from "@/stores/documentStore";
 import { useUIStore } from "@/stores/uiStore";
-import { isJsonDocument, isMdxDocument } from "@/types/document";
+import { inferFileType, isJsonDocument } from "@/types/document";
 import { EmptyWorkspace } from "./EmptyWorkspace";
 import { MarkdownReader } from "@/components/markdown/MarkdownReader";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
@@ -130,7 +130,7 @@ export function Workspace() {
             <MarkdownSourceEditor
               content={document.rawContent}
               fileName={document.fileName}
-              language={isMdxDocument(document) ? "mdx" : "markdown"}
+              language={inferFileType(document.fileExtension, document.fileName)}
             />
           ) : (
             <SplitWorkspace
