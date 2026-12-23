@@ -3,12 +3,12 @@ use crate::file_manager::types::{MAX_FILE_SIZE_BYTES, SUPPORTED_EXTENSIONS};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Returns true if the path has a supported extension (.md, .markdown, .mdx, .json, or .csv).
+/// Returns true if the path has a supported extension (.md, .markdown, .mdx, .json, .csv, or .svg).
 pub fn is_supported_document_path(path: &Path) -> bool {
     validate_extension(path).is_ok()
 }
 
-/// Validates that the file has a supported extension (.md, .markdown, .mdx, .json, or .csv, case-insensitive).
+/// Validates that the file has a supported extension (.md, .markdown, .mdx, .json, .csv, or .svg, case-insensitive).
 pub fn validate_extension(path: &Path) -> Result<String, FileError> {
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         let ext_lower = ext.to_lowercase();

@@ -259,6 +259,33 @@ mod tests {
     }
 
     #[test]
+    fn test_read_valid_svg_and_reject_raster_images() {
+        let dir = TempTestDir::new("valid_svg");
+        let svg_content = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>"#;
+        let svg_file = dir.create_file("diagram.svg", svg_content);
+        let svg_upper = dir.create_file("LOGO.SVG", svg_content);
+
+        let res = read_markdown_file(&svg_file.to_string_lossy()).expect("Failed to read .svg");
+        assert_eq!(res.file_extension, "svg");
+        assert_eq!(res.file_name, "diagram.svg");
+
+        let res_upper =
+            read_markdown_file(&svg_upper.to_string_lossy()).expect("Failed to read .SVG");
+        assert_eq!(res_upper.file_extension, "svg");
+
+        for raster in ["photo.png", "picture.jpg", "app.ico"] {
+            let f = dir.create_file(raster, b"binary");
+            let err = read_markdown_file(&f.to_string_lossy()).unwrap_err();
+            assert!(
+                matches!(err, FileError::UnsupportedExtension(_)),
+                "Expected UnsupportedExtension for {}, got {:?}",
+                raster,
+                err
+            );
+        }
+    }
+
+    #[test]
     fn test_error_response_conversion() {
         let err = FileError::FileTooLarge {
             path: "huge.md".to_string(),
