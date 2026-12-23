@@ -1,23 +1,43 @@
 use crate::file_manager::errors::FileError;
-use crate::file_manager::types::{MAX_FILE_SIZE_BYTES, SUPPORTED_EXTENSIONS};
+use crate::file_manager::types::{
+    MAX_FILE_SIZE_BYTES, SUPPORTED_EXTENSIONS, SUPPORTED_LICENSE_FILENAMES,
+    SUPPORTED_LICENSE_PREFIXES,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Validates that the file has a supported extension (.md, .markdown, .mdx, or .json, case-insensitive).
-pub fn validate_extension(path: &Path) -> Result<String, FileError> {
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .ok_or_else(|| FileError::UnsupportedExtension(path.to_string_lossy().to_string()))?;
+/// Returns true if the path has a supported extension or supported extensionless license filename.
+pub fn is_supported_document_path(path: &Path) -> bool {
+    validate_extension(path).is_ok()
+}
 
-    let ext_lower = ext.to_lowercase();
-    if SUPPORTED_EXTENSIONS.contains(&ext_lower.as_str()) {
-        Ok(ext_lower)
-    } else {
-        Err(FileError::UnsupportedExtension(
+/// Validates that the file has a supported extension (.md, .markdown, .mdx, .json, .csv, .license)
+/// or a supported extensionless license/legal filename (LICENSE, LICENCE, COPYING, NOTICE, LICENSE-*, LICENCE-*).
+pub fn validate_extension(path: &Path) -> Result<String, FileError> {
+    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+        let ext_lower = ext.to_lowercase();
+        if SUPPORTED_EXTENSIONS.contains(&ext_lower.as_str()) {
+            return Ok(ext_lower);
+        }
+        return Err(FileError::UnsupportedExtension(
             path.to_string_lossy().to_string(),
-        ))
+        ));
     }
+
+    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+        let name_lower = name.to_lowercase();
+        if SUPPORTED_LICENSE_FILENAMES.contains(&name_lower.as_str())
+            || SUPPORTED_LICENSE_PREFIXES
+                .iter()
+                .any(|prefix| name_lower.starts_with(prefix) && name_lower.len() > prefix.len())
+        {
+            return Ok("license".to_string());
+        }
+    }
+
+    Err(FileError::UnsupportedExtension(
+        path.to_string_lossy().to_string(),
+    ))
 }
 
 /// Validates path existence, canonicalization, regular file status, extension, and size limits.

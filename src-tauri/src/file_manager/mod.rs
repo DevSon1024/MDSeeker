@@ -218,6 +218,66 @@ mod tests {
     }
 
     #[test]
+    fn test_read_valid_csv_and_license_files() {
+        let dir = TempTestDir::new("csv_and_license");
+
+        let csv_file = dir.create_file("data.csv", b"name,age\nAlice,30\n");
+        let csv_upper = dir.create_file("TABLE.CSV", b"id,value\n1,ok\n");
+        let res_csv = read_markdown_file(&csv_file.to_string_lossy()).expect("Failed to read .csv");
+        assert_eq!(res_csv.file_extension, "csv");
+        let res_csv_upper =
+            read_markdown_file(&csv_upper.to_string_lossy()).expect("Failed to read .CSV");
+        assert_eq!(res_csv_upper.file_extension, "csv");
+
+        let license_names = [
+            "LICENSE",
+            "LICENCE",
+            "LICENSE-MIT",
+            "LICENSE-APACHE",
+            "LICENCE-MIT",
+            "COPYING",
+            "NOTICE",
+            "app.license",
+        ];
+        for name in license_names {
+            let f = dir.create_file(name, b"MIT License\nPermission is hereby granted...");
+            let res = read_markdown_file(&f.to_string_lossy())
+                .unwrap_or_else(|e| panic!("Failed to read {}: {:?}", name, e));
+            assert_eq!(res.file_extension, "license");
+            assert_eq!(res.file_name, name);
+        }
+    }
+
+    #[test]
+    fn test_reject_unsupported_binaries_and_unknown_extensionless_files() {
+        let dir = TempTestDir::new("reject_unsupported_new");
+        let rejected = [
+            ("program.exe", b"MZ\x90\x00".as_slice()),
+            ("photo.png", b"\x89PNG\r\n".as_slice()),
+            ("archive.zip", b"PK\x03\x04".as_slice()),
+            ("Makefile", b"all:\n\techo hi\n".as_slice()),
+            ("randomfile", b"plain text".as_slice()),
+            ("LICENSE-", b"empty suffix".as_slice()),
+        ];
+
+        for (name, bytes) in rejected {
+            let f = dir.create_file(name, bytes);
+            let err = read_markdown_file(&f.to_string_lossy()).unwrap_err();
+            assert!(
+                matches!(err, FileError::UnsupportedExtension(_)),
+                "Expected UnsupportedExtension for {}, got {:?}",
+                name,
+                err
+            );
+        }
+
+        // Valid extensionless LICENSE with invalid UTF-8 must still be rejected
+        let bad_utf8_license = dir.create_file("LICENSE", &[0xff, 0xfe, 0xfd]);
+        let err = read_markdown_file(&bad_utf8_license.to_string_lossy()).unwrap_err();
+        assert!(matches!(err, FileError::InvalidUtf8 { .. }));
+    }
+
+    #[test]
     fn test_error_response_conversion() {
         let err = FileError::FileTooLarge {
             path: "huge.md".to_string(),
