@@ -172,4 +172,38 @@ describe("Workspace Component", () => {
     expect(screen.getByRole("region", { name: "CSV table preview" })).toBeDefined();
     expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
   });
+
+  it("routes svg documents to SvgPreview in reading and split modes", () => {
+    const createUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-svg-ws");
+    const revokeUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+    const svgDoc: LoadedDocument = {
+      canonicalPath: "C:/docs/icon.svg",
+      fileName: "icon.svg",
+      fileExtension: "svg",
+      fileType: "svg",
+      fileSizeBytes: 80,
+      lastModifiedTimestamp: 1700000000000,
+      rawContent: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+    };
+
+    useDocumentStore.setState({
+      document: svgDoc,
+      parsedDocument: null,
+    });
+    useUIStore.setState({ viewMode: "reading" });
+
+    const { rerender } = render(<Workspace />);
+    expect(screen.getByRole("region", { name: "SVG canvas preview" })).toBeDefined();
+    expect(screen.getByText("Valid SVG")).toBeDefined();
+
+    useUIStore.setState({ viewMode: "split" });
+    rerender(<Workspace />);
+    expect(screen.getByRole("region", { name: "SVG canvas preview" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
+    expect(screen.queryByRole("region", { name: "Split reading pane" })).toBeNull();
+
+    createUrlSpy.mockRestore();
+    revokeUrlSpy.mockRestore();
+  });
 });

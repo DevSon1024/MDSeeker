@@ -165,5 +165,23 @@ describe("Phase 03 Components & Document Integration", () => {
       expect(screen.getByText("Reading Mode")).toBeDefined();
       expect(screen.getByText("UTF-8")).toBeDefined();
     });
+
+    it("displays SVG badge and validation status for .svg documents", () => {
+      useDocumentStore.setState({
+        document: {
+          canonicalPath: "C:/projects/logo.svg",
+          fileName: "logo.svg",
+          fileExtension: "svg",
+          fileType: "svg",
+          fileSizeBytes: 512,
+          lastModifiedTimestamp: 1700000000000,
+          rawContent: '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>',
+        },
+      });
+      render(<StatusBar />);
+      expect(screen.getByText("logo.svg")).toBeDefined();
+      expect(screen.getByText("SVG")).toBeDefined();
+      expect(screen.getByText("Valid SVG")).toBeDefined();
+    });
   });
 });

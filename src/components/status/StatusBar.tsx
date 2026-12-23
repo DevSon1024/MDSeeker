@@ -1,10 +1,11 @@
 import { useMemo } from "react";
-import { FileText, FileJson, Eye, Braces, Table as TableIcon } from "lucide-react";
+import { FileText, FileJson, Eye, Braces, Table as TableIcon, Image as ImageIcon } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
-import { isCsvDocument, isJsonDocument, isMdxDocument } from "@/types/document";
+import { isCsvDocument, isJsonDocument, isMdxDocument, isSvgDocument } from "@/types/document";
 import { parseJsonSafe } from "@/components/json/jsonGraphLayout";
 import { parseCsvSafe } from "@/components/csv/csvParser";
+import { parseAndSanitizeSvg } from "@/components/svg/svgUtils";
 import { formatFileSize } from "@/components/workspace/EmptyWorkspace";
 import { Tooltip } from "@/components/common/Tooltip";
 
@@ -15,6 +16,7 @@ export function StatusBar() {
   const isJson = isJsonDocument(document);
   const isMdx = isMdxDocument(document);
   const isCsv = isCsvDocument(document);
+  const isSvg = isSvgDocument(document);
 
   const jsonValid = useMemo(() => {
     if (!isJson || !document) return true;
@@ -26,6 +28,11 @@ export function StatusBar() {
     const parsed = parseCsvSafe(document.rawContent);
     return { rows: parsed.rows.length, cols: parsed.columnCount };
   }, [isCsv, document]);
+
+  const svgValid = useMemo(() => {
+    if (!isSvg || !document) return true;
+    return parseAndSanitizeSvg(document.rawContent).ok;
+  }, [isSvg, document]);
 
   const formattedMode = isJson && viewMode === "reading"
     ? "Visual"
@@ -42,6 +49,8 @@ export function StatusBar() {
           <FileJson className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
         ) : isCsv ? (
           <TableIcon className="w-3.5 h-3.5 flex-shrink-0 text-emerald-500" />
+        ) : isSvg ? (
+          <ImageIcon className="w-3.5 h-3.5 flex-shrink-0 text-sky-500" />
         ) : (
           <FileText
             className={`w-3.5 h-3.5 flex-shrink-0 ${
@@ -99,6 +108,25 @@ export function StatusBar() {
               CSV
             </span>
             <span>{csvStats.rows} × {csvStats.cols}</span>
+            <span>·</span>
+            <span>{document.rawContent.length.toLocaleString()} chars</span>
+          </div>
+        ) : isSvg && document ? (
+          <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
+            <span className="px-1.5 py-0.2 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-accent-subtle)] text-[var(--fluent-accent)] font-mono text-[10px] font-semibold">
+              SVG
+            </span>
+            <span
+              className={`px-1.5 py-0.2 rounded-[var(--fluent-radius-xs)] text-[10px] font-medium ${
+                svgValid
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {svgValid ? "Valid SVG" : "XML Error"}
+            </span>
+            <span>·</span>
+            <span>{document.rawContent.split("\n").length.toLocaleString()} lines</span>
             <span>·</span>
             <span>{document.rawContent.length.toLocaleString()} chars</span>
           </div>
