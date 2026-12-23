@@ -92,6 +92,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
     let md_icon_value = resolve_file_icon_value(&exe_path_buf, "md-file.ico", &exe_path);
     let mdx_icon_value = resolve_file_icon_value(&exe_path_buf, "mdx-file.ico", &exe_path);
     let json_icon_value = resolve_file_icon_value(&exe_path_buf, "json-file.ico", &exe_path);
+    let csv_icon_value = resolve_file_icon_value(&exe_path_buf, "csv-file.ico", &exe_path);
 
     let (file_assoc, _) = capabilities
         .create_subkey("FileAssociations")
@@ -108,6 +109,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     file_assoc
         .set_value(".json", &"MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to set .json association: {}", e))?;
+    file_assoc
+        .set_value(".csv", &"MDSeeker.CsvDocument")
+        .map_err(|e| format!("Failed to set .csv association: {}", e))?;
 
     let (mime_assoc, _) = capabilities
         .create_subkey("MimeAssociations")
@@ -121,6 +125,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     mime_assoc
         .set_value("application/json", &"MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to set JSON MIME association: {}", e))?;
+    mime_assoc
+        .set_value("text/csv", &"MDSeeker.CsvDocument")
+        .map_err(|e| format!("Failed to set CSV MIME association: {}", e))?;
 
     // 3. HKCU\Software\Classes\MDSeeker.Document (ProgID)
     let (classes, _) = software
@@ -329,6 +336,44 @@ pub fn register_windows_default_app() -> Result<(), String> {
         }
     }
 
+    // 3d. HKCU\Software\Classes\MDSeeker.CsvDocument (CSV ProgID with distinct icon)
+    let (csv_prog_id, _) = classes
+        .create_subkey("MDSeeker.CsvDocument")
+        .map_err(|e| format!("Failed to create ProgID MDSeeker.CsvDocument: {}", e))?;
+    let _ = csv_prog_id.set_value("", &"CSV Document");
+    let _ = csv_prog_id.set_value("FriendlyTypeName", &"CSV Document");
+    let _ = csv_prog_id.set_value("CurVer", &"MDSeeker.CsvDocument");
+    if let Ok((csv_prog_icon, _)) = csv_prog_id.create_subkey("DefaultIcon") {
+        let _ = csv_prog_icon.set_value("", &csv_icon_value);
+    }
+    if let Ok((csv_shell, _)) = csv_prog_id.create_subkey("shell") {
+        if let Ok((csv_open, _)) = csv_shell.create_subkey("open") {
+            let _ = csv_open.set_value("FriendlyAppName", &"MDSeeker");
+            if let Ok((csv_cmd, _)) = csv_open.create_subkey("command") {
+                let _ = csv_cmd.set_value("", &format!("\"{}\" \"%1\"", exe_path));
+            }
+        }
+    }
+
+    let (dot_csv, _) = classes
+        .create_subkey(".csv")
+        .map_err(|e| format!("Failed to open .csv class: {}", e))?;
+    if let Ok(current_default) = dot_csv.get_value::<String, _>("") {
+        if current_default == "CSV Document" || current_default == "MDSeeker.CsvDocument" {
+            if let Ok((dot_csv_icon, _)) = dot_csv.create_subkey("DefaultIcon") {
+                let _ = dot_csv_icon.set_value("", &csv_icon_value);
+            }
+        }
+    }
+    if let Ok((open_with_csv, _)) = dot_csv.create_subkey("OpenWithProgids") {
+        let _ = open_with_csv.set_value("MDSeeker.CsvDocument", &"");
+    }
+    if let Ok(nsis_csv_prog_id) = classes.open_subkey_with_flags("CSV Document", KEY_ALL_ACCESS) {
+        if let Ok((nsis_csv_icon, _)) = nsis_csv_prog_id.create_subkey("DefaultIcon") {
+            let _ = nsis_csv_icon.set_value("", &csv_icon_value);
+        }
+    }
+
     // 5. HKCU\Software\Classes\Applications\MDSeeker.exe
     let (apps, _) = classes
         .create_subkey("Applications")
@@ -359,6 +404,7 @@ pub fn register_windows_default_app() -> Result<(), String> {
     supported_types
         .set_value(".mdx", &"")
         .map_err(|e| format!("Failed to add .mdx to SupportedTypes: {}", e))?;
+    let _ = supported_types.set_value(".csv", &"");
     supported_types
         .set_value(".json", &"")
         .map_err(|e| format!("Failed to add .json to SupportedTypes: {}", e))?;

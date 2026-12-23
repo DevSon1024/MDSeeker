@@ -45,7 +45,7 @@ pub fn process_incoming_args(args: &[String], cwd: &str) -> Vec<String> {
             PathBuf::from(path_obj)
         };
 
-        // Quick extension / license filename check before hitting filesystem
+        // Quick extension check before hitting filesystem
         if !is_supported_document_path(&resolved_path) {
             continue;
         }
@@ -244,11 +244,9 @@ mod tests {
     }
 
     #[test]
-    fn test_process_accepts_csv_and_license_and_rejects_unknown_extensionless() {
-        let dir = TempTestDir::new("csv_license_args");
+    fn test_process_accepts_csv_and_rejects_unsupported_and_extensionless() {
+        let dir = TempTestDir::new("csv_args");
         let csv = dir.create_file("data.csv", b"a,b\n1,2\n");
-        let lic = dir.create_file("LICENSE", b"MIT");
-        let lic_mit = dir.create_file("LICENSE-MIT", b"MIT");
         let _makefile = dir.create_file("Makefile", b"all:");
         let _random = dir.create_file("randomfile", b"text");
         let _png = dir.create_file("icon.png", b"PNG");
@@ -257,8 +255,6 @@ mod tests {
         let cwd = dir.path.to_string_lossy().to_string();
         let args = vec![
             "data.csv".to_string(),
-            "LICENSE".to_string(),
-            "LICENSE-MIT".to_string(),
             "Makefile".to_string(),
             "randomfile".to_string(),
             "icon.png".to_string(),
@@ -266,10 +262,8 @@ mod tests {
         ];
 
         let res = process_incoming_args(&args, &cwd);
-        assert_eq!(res.len(), 3);
+        assert_eq!(res.len(), 1);
         assert!(res.contains(&dunce::canonicalize(&csv).unwrap().to_string_lossy().to_string()));
-        assert!(res.contains(&dunce::canonicalize(&lic).unwrap().to_string_lossy().to_string()));
-        assert!(res.contains(&dunce::canonicalize(&lic_mit).unwrap().to_string_lossy().to_string()));
     }
 
     #[test]

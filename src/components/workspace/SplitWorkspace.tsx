@@ -4,10 +4,9 @@ import { MarkdownDocument } from "@/types/markdown";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
 import { SourceEditorHandle } from "@/components/source/hooks/useSourceEditor";
-import { inferFileType, isCsvDocument, isLicenseDocument } from "@/types/document";
+import { inferFileType, isCsvDocument } from "@/types/document";
 import { useDocumentStore } from "@/stores/documentStore";
 import { CsvPreview } from "@/components/csv/CsvPreview";
-import { LicensePreview } from "@/components/license/LicensePreview";
 import { AlertTriangle } from "lucide-react";
 
 interface SplitWorkspaceProps {
@@ -154,12 +153,6 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
             onScroll={handleReaderScroll}
             rawContent={document.rawContent}
           />
-        ) : isLicenseDocument(document) ? (
-          <LicensePreview
-            ref={readerScrollRef}
-            onScroll={handleReaderScroll}
-            rawContent={document.rawContent}
-          />
         ) : (
           <div
             ref={readerScrollRef}
@@ -213,7 +206,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
           ref={sourceEditorRef}
           content={document.rawContent}
           fileName={document.fileName}
-          language={inferFileType(document.fileExtension, document.fileName)}
+          language={inferFileType(document.fileExtension)}
           onScroll={handleSourceScroll}
           showSyncToggle={true}
           isSyncEnabled={isSyncEnabled}

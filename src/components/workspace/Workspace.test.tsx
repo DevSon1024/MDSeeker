@@ -67,7 +67,7 @@ describe("Workspace Component", () => {
 
   it("renders EmptyWorkspace welcome screen when no document is open", () => {
     render(<Workspace />);
-    expect(screen.getByText("Open Markdown File")).toBeDefined();
+    expect(screen.getByText("Open File")).toBeDefined();
     expect(screen.getByText("or drag and drop files anywhere")).toBeDefined();
   });
 
@@ -170,33 +170,6 @@ describe("Workspace Component", () => {
     useUIStore.setState({ viewMode: "split" });
     rerender(<Workspace />);
     expect(screen.getByRole("region", { name: "CSV table preview" })).toBeDefined();
-    expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
-  });
-
-  it("routes license documents to LicensePreview in reading and split modes", () => {
-    const licenseDoc: LoadedDocument = {
-      canonicalPath: "C:/docs/LICENSE",
-      fileName: "LICENSE",
-      fileExtension: "license",
-      fileType: "license",
-      fileSizeBytes: 128,
-      lastModifiedTimestamp: 1700000000000,
-      rawContent: "MIT License\n\nPermission is hereby granted, free of charge.",
-    };
-
-    useDocumentStore.setState({
-      document: licenseDoc,
-      parsedDocument: null,
-    });
-    useUIStore.setState({ viewMode: "reading" });
-
-    const { rerender } = render(<Workspace />);
-    expect(screen.getByRole("region", { name: "License document preview" })).toBeDefined();
-    expect(screen.getByText("MIT")).toBeDefined();
-
-    useUIStore.setState({ viewMode: "split" });
-    rerender(<Workspace />);
-    expect(screen.getByRole("region", { name: "License document preview" })).toBeDefined();
     expect(screen.getByRole("region", { name: "Markdown source inspection viewer" })).toBeDefined();
   });
 });

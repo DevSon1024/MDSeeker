@@ -114,7 +114,7 @@ describe("Phase 03 Components & Document Integration", () => {
       expect(screen.getByRole("heading", { name: "MDSeeker" })).toBeDefined();
       expect(screen.getByText(".md")).toBeDefined();
       expect(screen.getByText(".markdown")).toBeDefined();
-      expect(screen.getByRole("button", { name: /Open Markdown File/i })).toBeDefined();
+      expect(screen.getByRole("button", { name: /Open File/i })).toBeDefined();
     });
 
     it("renders loaded document state when document is present", () => {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <path d="M44 16 H158 L212 70 V240 H44 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M158 16 V70 H212" fill="#D1FAE5" stroke="#1E293B" stroke-width="11" stroke-linejoin="round"/>
+  <!-- Mini Table Grid -->
+  <rect x="74" y="84" width="108" height="50" rx="6" fill="none" stroke="#059669" stroke-width="8"/>
+  <path d="M74 108 H182 M110 84 V134 M146 84 V134" stroke="#059669" stroke-width="7"/>
+  <!-- Emerald CSV Badge -->
+  <rect x="56" y="152" width="144" height="58" rx="12" fill="#059669"/>
+  <text x="128" y="193" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="36" fill="#FFFFFF" text-anchor="middle" letter-spacing="2">CSV</text>
+</svg>

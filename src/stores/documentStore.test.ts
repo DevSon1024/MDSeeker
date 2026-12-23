@@ -432,24 +432,16 @@ describe("useDocumentStore", () => {
     });
   });
 
-  describe("CSV and LICENSE support", () => {
-    it("infers fileType accurately from extensions and extensionless license filenames", () => {
-      expect(inferFileType("csv", "data.csv")).toBe("csv");
-      expect(inferFileType("CSV", "REPORT.CSV")).toBe("csv");
-      expect(inferFileType("license", "LICENSE")).toBe("license");
-      expect(inferFileType("", "LICENSE")).toBe("license");
-      expect(inferFileType("", "LICENCE")).toBe("license");
-      expect(inferFileType("", "LICENSE-MIT")).toBe("license");
-      expect(inferFileType("", "LICENSE-APACHE")).toBe("license");
-      expect(inferFileType("", "COPYING")).toBe("license");
-      expect(inferFileType("", "NOTICE")).toBe("license");
-      expect(inferFileType("license", "app.license")).toBe("license");
-      expect(inferFileType("json", "config.json")).toBe("json");
-      expect(inferFileType("mdx", "guide.mdx")).toBe("mdx");
-      expect(inferFileType("md", "README.md")).toBe("markdown");
+  describe("CSV support", () => {
+    it("infers fileType accurately from extensions", () => {
+      expect(inferFileType("csv")).toBe("csv");
+      expect(inferFileType("CSV")).toBe("csv");
+      expect(inferFileType("json")).toBe("json");
+      expect(inferFileType("mdx")).toBe("mdx");
+      expect(inferFileType("md")).toBe("markdown");
     });
 
-    it("opens, edits, tracks dirty state, and skips AST parsing for .csv and LICENSE documents", async () => {
+    it("opens, edits, tracks dirty state, and skips AST parsing for .csv documents", async () => {
       const csvDoc: LoadedDocument = {
         canonicalPath: "C:/docs/data.csv",
         fileName: "data.csv",
@@ -458,36 +450,21 @@ describe("useDocumentStore", () => {
         lastModifiedTimestamp: 1700000000000,
         rawContent: "name,age\nAlice,30\n",
       };
-      const licenseDoc: LoadedDocument = {
-        canonicalPath: "C:/docs/LICENSE",
-        fileName: "LICENSE",
-        fileExtension: "license",
-        fileSizeBytes: 12,
-        lastModifiedTimestamp: 1700000000000,
-        rawContent: "MIT License\n",
-      };
 
-      vi.mocked(docService.readMarkdownFile)
-        .mockResolvedValueOnce(csvDoc)
-        .mockResolvedValueOnce(licenseDoc);
+      vi.mocked(docService.readMarkdownFile).mockResolvedValueOnce(csvDoc);
 
       await useDocumentStore.getState().openDocument("C:/docs/data.csv");
-      await useDocumentStore.getState().openDocument("C:/docs/LICENSE");
 
       expect(mdService.parseMarkdown).not.toHaveBeenCalled();
 
       const docs = useDocumentStore.getState().documents;
       expect(docs[0].fileType).toBe("csv");
       expect(docs[0].parsedDocument).toBeNull();
-      expect(docs[1].fileType).toBe("license");
-      expect(docs[1].parsedDocument).toBeNull();
 
       useDocumentStore.getState().updateDocumentContent("C:/docs/data.csv", "name,age\nBob,31\n");
-      useDocumentStore.getState().updateDocumentContent("C:/docs/LICENSE", "Apache License\n");
 
       const updated = useDocumentStore.getState().documents;
       expect(updated[0].isDirty).toBe(true);
-      expect(updated[1].isDirty).toBe(true);
       expect(mdService.parseMarkdown).not.toHaveBeenCalled();
     });
   });

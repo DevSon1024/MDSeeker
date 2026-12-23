@@ -36,10 +36,6 @@ export async function openMarkdownFileDialog(): Promise<string | null> {
           name: "CSV Files (*.csv)",
           extensions: ["csv"],
         },
-        {
-          name: "LICENSE & All Text Files (*)",
-          extensions: ["*"],
-        },
       ],
     });
 
@@ -129,12 +125,7 @@ export async function saveDocumentAsToDisk(
     fileType === "csv"
       ? [
           { name: "CSV Files (*.csv)", extensions: ["csv"] },
-          { name: "LICENSE & All Text Files (*)", extensions: ["*"] },
-        ]
-      : fileType === "license"
-      ? [
-          { name: "LICENSE & All Text Files (*)", extensions: ["*"] },
-          { name: "Markdown Documents (*.md, *.markdown)", extensions: ["md", "markdown"] },
+          { name: "Markdown & MDX (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },
         ]
       : fileType === "json"
       ? [

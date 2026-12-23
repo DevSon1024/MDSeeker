@@ -100,8 +100,6 @@ export function SourceToolbar({
             ? "MDX"
             : language === "csv"
             ? "CSV"
-            : language === "license"
-            ? "LICENSE"
             : "Markdown"}
         </span>
 

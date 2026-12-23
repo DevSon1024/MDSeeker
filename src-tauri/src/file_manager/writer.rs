@@ -220,37 +220,20 @@ mod tests {
     }
 
     #[test]
-    fn test_atomic_save_csv_and_license_files() {
-        let dir = TempWriteDir::new("csv_license");
+    fn test_atomic_save_csv_file() {
+        let dir = TempWriteDir::new("csv_save");
 
         let csv_path = dir.path.join("report.csv");
         let csv_meta = save_document_file(&csv_path.to_string_lossy(), "col1,col2\n1,2\n")
             .expect("Failed to save .csv");
         assert_eq!(csv_meta.file_extension, "csv");
         assert_eq!(fs::read_to_string(&csv_path).unwrap(), "col1,col2\n1,2\n");
-
-        for name in [
-            "LICENSE",
-            "LICENCE",
-            "LICENSE-MIT",
-            "LICENSE-APACHE",
-            "COPYING",
-            "NOTICE",
-            "project.license",
-        ] {
-            let p = dir.path.join(name);
-            let meta = save_document_file(&p.to_string_lossy(), "License text")
-                .unwrap_or_else(|e| panic!("Failed to save {}: {:?}", name, e));
-            assert_eq!(meta.file_extension, "license");
-            assert_eq!(meta.file_name, name);
-            assert_eq!(fs::read_to_string(&p).unwrap(), "License text");
-        }
     }
 
     #[test]
     fn test_save_rejects_unsupported_extension_and_missing_parent() {
         let dir = TempWriteDir::new("reject");
-        for name in ["script.exe", "image.png", "archive.zip", "Makefile", "randomfile"] {
+        for name in ["script.exe", "image.png", "archive.zip", "Makefile", "randomfile", "LICENSE"] {
             let bad = dir.path.join(name);
             let err = save_document_file(&bad.to_string_lossy(), "data").unwrap_err();
             assert!(

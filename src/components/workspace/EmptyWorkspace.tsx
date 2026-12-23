@@ -36,7 +36,7 @@ export function EmptyWorkspace() {
               Drop supported file to open
             </span>
             <span className="text-[12px] text-[var(--fluent-text-secondary)]">
-              Supports .md, .markdown, .mdx, .json, .csv, and LICENSE
+              Supports .md, .markdown, .mdx, .json, and .csv
             </span>
           </div>
         </div>
@@ -250,7 +250,7 @@ export function EmptyWorkspace() {
               className="fluent-primary-btn w-full max-w-xs justify-center py-2.5 text-[13px]"
             >
               <FolderOpen className="w-4 h-4" />
-              <span>Open Markdown File</span>
+              <span>Open File</span>
             </button>
           </div>
 
@@ -278,9 +278,6 @@ export function EmptyWorkspace() {
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
                 .csv
-              </span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-[var(--fluent-radius-sm)] bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] text-[var(--fluent-text-secondary)]">
-                LICENSE
               </span>
             </div>
 

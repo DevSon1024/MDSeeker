@@ -229,7 +229,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
         canonicalPath: filePath,
         fileName: rawFileName,
         fileExtension: rawExtension,
-        fileType: inferFileType(rawExtension, rawFileName),
+        fileType: inferFileType(rawExtension),
         fileSizeBytes: 0,
         lastModifiedTimestamp: null,
         rawContent: "",
@@ -282,7 +282,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           return duplicateCanonical.id;
         }
 
-        const resolvedType = inferFileType(loaded.fileExtension, loaded.fileName);
+        const resolvedType = inferFileType(loaded.fileExtension);
         const shouldParseMarkdown = resolvedType === "markdown" || resolvedType === "mdx";
 
         // Update document with loaded file details
@@ -494,7 +494,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           canonicalPath: meta.canonical_path,
           fileName: meta.file_name,
           fileExtension: meta.file_extension,
-          fileType: inferFileType(meta.file_extension, meta.file_name),
+          fileType: inferFileType(meta.file_extension),
           fileSizeBytes: meta.file_size_bytes,
           lastModifiedTimestamp: meta.last_modified_timestamp,
           savedContent: contentSnapshot,
@@ -556,7 +556,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           canonicalPath: meta.canonical_path,
           fileName: meta.file_name,
           fileExtension: meta.file_extension,
-          fileType: inferFileType(meta.file_extension, meta.file_name),
+          fileType: inferFileType(meta.file_extension),
           fileSizeBytes: meta.file_size_bytes,
           lastModifiedTimestamp: meta.last_modified_timestamp,
           savedContent: contentSnapshot,

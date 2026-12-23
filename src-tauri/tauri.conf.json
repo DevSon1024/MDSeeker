@@ -50,7 +50,8 @@
     "resources": [
       "icons/md-file.ico",
       "icons/mdx-file.ico",
-      "icons/json-file.ico"
+      "icons/json-file.ico",
+      "icons/csv-file.ico"
     ],
     "windows": {
       "nsis": {
@@ -78,6 +79,13 @@
         "name": "JSON Document",
         "description": "JavaScript Object Notation document",
         "mimeType": "application/json",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["csv"],
+        "name": "CSV Document",
+        "description": "Comma-Separated Values table",
+        "mimeType": "text/csv",
         "role": "Viewer"
       }
     ]
