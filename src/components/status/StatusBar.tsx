@@ -1,9 +1,11 @@
 import { useMemo } from "react";
-import { FileText, FileJson, Eye, Braces } from "lucide-react";
+import { FileText, FileJson, Eye, Braces, Table as TableIcon, Scale } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
-import { isJsonDocument, isMdxDocument } from "@/types/document";
+import { isCsvDocument, isJsonDocument, isLicenseDocument, isMdxDocument } from "@/types/document";
 import { parseJsonSafe } from "@/components/json/jsonGraphLayout";
+import { parseCsvSafe } from "@/components/csv/csvParser";
+import { detectLicenseName } from "@/components/license/LicensePreview";
 import { formatFileSize } from "@/components/workspace/EmptyWorkspace";
 import { Tooltip } from "@/components/common/Tooltip";
 
@@ -13,10 +15,24 @@ export function StatusBar() {
 
   const isJson = isJsonDocument(document);
   const isMdx = isMdxDocument(document);
+  const isCsv = isCsvDocument(document);
+  const isLicense = isLicenseDocument(document);
+
   const jsonValid = useMemo(() => {
     if (!isJson || !document) return true;
     return parseJsonSafe(document.rawContent).ok;
   }, [isJson, document]);
+
+  const csvStats = useMemo(() => {
+    if (!isCsv || !document) return null;
+    const parsed = parseCsvSafe(document.rawContent);
+    return { rows: parsed.rows.length, cols: parsed.columnCount };
+  }, [isCsv, document]);
+
+  const licenseName = useMemo(() => {
+    if (!isLicense || !document) return null;
+    return detectLicenseName(document.rawContent);
+  }, [isLicense, document]);
 
   const formattedMode = isJson && viewMode === "reading"
     ? "Visual"
@@ -31,6 +47,10 @@ export function StatusBar() {
       <div className="flex items-center gap-2 max-w-sm truncate">
         {isJson ? (
           <FileJson className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
+        ) : isCsv ? (
+          <TableIcon className="w-3.5 h-3.5 flex-shrink-0 text-emerald-500" />
+        ) : isLicense ? (
+          <Scale className="w-3.5 h-3.5 flex-shrink-0 text-[var(--fluent-accent)]" />
         ) : (
           <FileText
             className={`w-3.5 h-3.5 flex-shrink-0 ${
@@ -77,6 +97,26 @@ export function StatusBar() {
             >
               {jsonValid ? "Valid JSON" : "JSON Error"}
             </span>
+            <span>·</span>
+            <span>{document.rawContent.split("\n").length.toLocaleString()} lines</span>
+            <span>·</span>
+            <span>{document.rawContent.length.toLocaleString()} chars</span>
+          </div>
+        ) : isCsv && csvStats && document ? (
+          <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
+            <span className="px-1.5 py-0.2 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-accent-subtle)] text-[var(--fluent-accent)] font-mono text-[10px] font-semibold">
+              CSV
+            </span>
+            <span>{csvStats.rows} × {csvStats.cols}</span>
+            <span>·</span>
+            <span>{document.rawContent.length.toLocaleString()} chars</span>
+          </div>
+        ) : isLicense && licenseName && document ? (
+          <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
+            <span className="px-1.5 py-0.2 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-accent-subtle)] text-[var(--fluent-accent)] font-mono text-[10px] font-semibold">
+              LICENSE
+            </span>
+            <span>{licenseName}</span>
             <span>·</span>
             <span>{document.rawContent.split("\n").length.toLocaleString()} lines</span>
             <span>·</span>

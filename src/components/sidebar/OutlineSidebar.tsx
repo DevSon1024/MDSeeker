@@ -10,10 +10,12 @@ import {
   findScrollableReaderContainer,
   computeActiveHeadingId,
 } from "./outlineUtils";
+import { isCsvDocument } from "@/types/document";
+import { parseCsvSafe } from "@/components/csv/csvParser";
 
 export function OutlineSidebar() {
   const { isSidebarOpen, setSidebarOpen } = useUIStore();
-  const { parsedDocument } = useDocumentStore();
+  const { parsedDocument, document: activeDocument } = useDocumentStore();
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const isProgrammaticScrollRef = useRef(false);
@@ -24,6 +26,11 @@ export function OutlineSidebar() {
   const headings = useMemo(() => {
     return extractOutline(parsedDocument);
   }, [parsedDocument]);
+
+  const csvColumns = useMemo(() => {
+    if (!isCsvDocument(activeDocument) || !activeDocument) return [];
+    return parseCsvSafe(activeDocument.rawContent).headers;
+  }, [activeDocument]);
 
   const releaseProgrammaticLock = useCallback(() => {
     if (programmaticTimerRef.current !== null) {
@@ -217,11 +224,15 @@ export function OutlineSidebar() {
           <span className="text-[12px] font-semibold text-[var(--fluent-text-primary)]">
             Outline
           </span>
-          {headings.length > 0 && (
+          {headings.length > 0 ? (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--fluent-bg-subtle-hover)] text-[var(--fluent-text-tertiary)]">
               {headings.length}
             </span>
-          )}
+          ) : csvColumns.length > 0 ? (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--fluent-bg-subtle-hover)] text-[var(--fluent-text-tertiary)]">
+              {csvColumns.length}
+            </span>
+          ) : null}
         </div>
         <IconButton
           icon={<X className="w-3.5 h-3.5" />}
@@ -232,8 +243,27 @@ export function OutlineSidebar() {
         />
       </div>
 
-      {/* Headings List or Empty State */}
-      {headings.length === 0 ? (
+      {/* Headings List, CSV Columns, or Empty State */}
+      {csvColumns.length > 0 ? (
+        <nav
+          ref={navRef}
+          role="navigation"
+          aria-label="CSV columns"
+          className="flex-1 overflow-y-auto p-2 space-y-0.5 select-none"
+        >
+          {csvColumns.map((col, idx) => (
+            <div
+              key={`${col}-${idx}`}
+              className="w-full text-left py-1.5 px-2 rounded-[var(--fluent-radius-sm)] flex items-center gap-1.5 text-[11.5px] text-[var(--fluent-text-secondary)]"
+            >
+              <span className="text-[10px] font-mono text-[var(--fluent-text-tertiary)] w-4 text-right flex-shrink-0">
+                {idx + 1}
+              </span>
+              <span className="truncate">{col || `Column ${idx + 1}`}</span>
+            </div>
+          ))}
+        </nav>
+      ) : headings.length === 0 ? (
         <div className="flex-1 p-4 flex flex-col items-center justify-center text-center select-none overflow-y-auto">
           <div className="w-10 h-10 rounded-full bg-[var(--fluent-bg-subtle-hover)] border border-[var(--fluent-border-subtle)] flex items-center justify-center text-[var(--fluent-text-tertiary)] mb-3">
             <FileQuestion className="w-5 h-5" />

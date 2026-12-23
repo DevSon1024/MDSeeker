@@ -1,11 +1,13 @@
 import { useDocumentStore } from "@/stores/documentStore";
 import { useUIStore } from "@/stores/uiStore";
-import { inferFileType, isJsonDocument } from "@/types/document";
+import { inferFileType, isCsvDocument, isJsonDocument, isLicenseDocument } from "@/types/document";
 import { EmptyWorkspace } from "./EmptyWorkspace";
 import { MarkdownReader } from "@/components/markdown/MarkdownReader";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
 import { SplitWorkspace } from "./SplitWorkspace";
 import { JsonWorkspace } from "@/components/json/JsonWorkspace";
+import { CsvPreview } from "@/components/csv/CsvPreview";
+import { LicensePreview } from "@/components/license/LicensePreview";
 import { DocumentErrorBoundary } from "@/components/common/DocumentErrorBoundary";
 import { ArrowDownToLine, AlertTriangle, X, Loader2 } from "lucide-react";
 
@@ -32,10 +34,10 @@ export function Workspace() {
           <div className="p-4 rounded-2xl bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] shadow-[var(--fluent-shadow-flyout)] flex flex-col items-center gap-2">
             <ArrowDownToLine className="w-8 h-8 text-[var(--fluent-accent)] animate-bounce" />
             <span className="text-[14px] font-semibold text-[var(--fluent-text-primary)]">
-              Drop Markdown, MDX, or JSON file to open
+              Drop supported file to open
             </span>
             <span className="text-[12px] text-[var(--fluent-text-secondary)]">
-              Supports .md, .markdown, .mdx, and .json
+              Supports .md, .markdown, .mdx, .json, .csv, and LICENSE
             </span>
           </div>
         </div>
@@ -110,7 +112,11 @@ export function Workspace() {
           {isJsonDocument(document) ? (
             <JsonWorkspace document={document} viewMode={viewMode} />
           ) : viewMode === "reading" ? (
-            parsedDocument ? (
+            isCsvDocument(document) ? (
+              <CsvPreview rawContent={document.rawContent} />
+            ) : isLicenseDocument(document) ? (
+              <LicensePreview rawContent={document.rawContent} />
+            ) : parsedDocument ? (
               <MarkdownReader
                 document={parsedDocument}
                 canonicalPath={document.canonicalPath}
