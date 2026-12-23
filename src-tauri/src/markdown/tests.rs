@@ -448,3 +448,116 @@ fn test_parse_mermaid_code_block_metadata() {
         _ => panic!("Expected CodeBlock with mermaid language"),
     }
 }
+
+#[test]
+fn test_parse_mdx_frontmatter_esm_and_jsx() {
+    let input = r#"---
+title: MDX Guide
+author: Devson
+---
+
+import { Callout } from './components/Callout'
+export const meta = { version: 2 }
+
+# Welcome to MDX
+
+<Badge label="New" count={3} />
+
+<Callout type="info">
+This is **bold** inside a JSX component.
+
+## Nested Heading
+</Callout>
+"#;
+
+    let opts = MarkdownParseOptions {
+        mdx: true,
+        ..Default::default()
+    };
+    let doc = parse_markdown(input, Some(opts)).expect("failed to parse MDX");
+
+    assert_eq!(doc.metadata.title.as_deref(), Some("MDX Guide"));
+    assert!(doc
+        .metadata
+        .frontmatter
+        .as_deref()
+        .unwrap_or("")
+        .contains("author: Devson"));
+    assert_eq!(doc.metadata.headings_count, 2);
+
+    assert!(matches!(&doc.blocks[0], BlockNode::MdxEsm { code } if code.contains("import { Callout }")));
+    assert!(matches!(&doc.blocks[1], BlockNode::MdxEsm { code } if code.contains("export const meta")));
+    assert!(matches!(&doc.blocks[2], BlockNode::Heading { level: 1, .. }));
+
+    match &doc.blocks[3] {
+        BlockNode::MdxJsxElement {
+            name,
+            attributes,
+            children,
+            is_self_closing,
+        } => {
+            assert_eq!(name, "Badge");
+            assert!(*is_self_closing);
+            assert!(children.is_empty());
+            assert_eq!(attributes.len(), 2);
+            assert_eq!(attributes[0].name, "label");
+            assert_eq!(attributes[0].value.as_deref(), Some("New"));
+            assert_eq!(attributes[1].name, "count");
+            assert_eq!(attributes[1].value.as_deref(), Some("{3}"));
+        }
+        other => panic!("Expected self-closing Badge MdxJsxElement, got {:?}", other),
+    }
+
+    match &doc.blocks[4] {
+        BlockNode::MdxJsxElement {
+            name,
+            attributes,
+            children,
+            is_self_closing,
+        } => {
+            assert_eq!(name, "Callout");
+            assert!(!*is_self_closing);
+            assert_eq!(attributes[0].name, "type");
+            assert_eq!(attributes[0].value.as_deref(), Some("info"));
+            assert_eq!(children.len(), 2);
+            assert!(matches!(&children[0], BlockNode::Paragraph { .. }));
+            assert!(matches!(&children[1], BlockNode::Heading { level: 2, .. }));
+        }
+        other => panic!("Expected wrapper Callout MdxJsxElement, got {:?}", other),
+    }
+}
+
+#[test]
+fn test_parse_mdx_does_not_misparsed_jsx_in_code_fences() {
+    let input = r#"```tsx
+import { Foo } from 'bar';
+export default function Demo() {
+  return <Callout type="warn">Inside Code</Callout>;
+}
+```
+
+<div class="plain-html">Standard HTML</div>
+"#;
+
+    let opts = MarkdownParseOptions {
+        mdx: true,
+        ..Default::default()
+    };
+    let doc = parse_markdown(input, Some(opts)).expect("failed to parse MDX code fence");
+
+    assert_eq!(doc.blocks.len(), 2);
+    assert!(matches!(
+        &doc.blocks[0],
+        BlockNode::CodeBlock { language: Some(lang), .. } if lang == "tsx"
+    ));
+    assert!(matches!(&doc.blocks[1], BlockNode::HtmlBlock { .. }));
+}
+
+#[test]
+fn test_parse_options_partial_json_defaults() {
+    let opts: MarkdownParseOptions =
+        serde_json::from_str(r#"{"mdx": true}"#).expect("partial options should deserialize");
+    assert!(opts.mdx);
+    assert!(opts.tables);
+    assert!(opts.math);
+}

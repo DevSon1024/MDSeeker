@@ -86,6 +86,23 @@ pub enum BlockNode {
     },
     /// Block-level mathematical expression ($$...$$).
     BlockMath { math: String },
+    /// Top-level MDX ESM import/export statement.
+    MdxEsm { code: String },
+    /// MDX PascalCase JSX component block (non-executing structural representation).
+    MdxJsxElement {
+        name: String,
+        attributes: Vec<MdxAttribute>,
+        children: Vec<BlockNode>,
+        is_self_closing: bool,
+    },
+}
+
+/// Attribute/prop on an MDX JSX component.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MdxAttribute {
+    pub name: String,
+    pub value: Option<String>,
 }
 
 /// An individual item within a list.

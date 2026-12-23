@@ -21,12 +21,16 @@ export async function openMarkdownFileDialog(): Promise<string | null> {
       title: "Open Document",
       filters: [
         {
-          name: "Supported Documents (*.md, *.markdown, *.json)",
-          extensions: ["md", "markdown", "json"],
+          name: "Supported Documents (*.md, *.markdown, *.mdx, *.json)",
+          extensions: ["md", "markdown", "mdx", "json"],
         },
         {
-          name: "Markdown Documents (*.md, *.markdown)",
-          extensions: ["md", "markdown"],
+          name: "Markdown & MDX Documents (*.md, *.markdown, *.mdx)",
+          extensions: ["md", "markdown", "mdx"],
+        },
+        {
+          name: "MDX Documents (*.mdx)",
+          extensions: ["mdx"],
         },
         {
           name: "JSON Files (*.json)",
@@ -121,10 +125,16 @@ export async function saveDocumentAsToDisk(
     fileType === "json"
       ? [
           { name: "JSON Files (*.json)", extensions: ["json"] },
+          { name: "Markdown & MDX (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },
+        ]
+      : fileType === "mdx"
+      ? [
+          { name: "MDX Documents (*.mdx)", extensions: ["mdx"] },
           { name: "Markdown Documents (*.md, *.markdown)", extensions: ["md", "markdown"] },
+          { name: "JSON Files (*.json)", extensions: ["json"] },
         ]
       : [
-          { name: "Markdown Documents (*.md, *.markdown)", extensions: ["md", "markdown"] },
+          { name: "Markdown Documents (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },
           { name: "JSON Files (*.json)", extensions: ["json"] },
         ];
 

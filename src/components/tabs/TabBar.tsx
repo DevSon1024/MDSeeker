@@ -4,6 +4,7 @@ import { DocumentTab, TabItem } from "./DocumentTab";
 import { TabContextMenu } from "./TabContextMenu";
 import { Tooltip } from "@/components/common/Tooltip";
 import { useDocumentStore } from "@/stores/documentStore";
+import { inferFileType } from "@/types/document";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
 
@@ -73,9 +74,7 @@ export function TabBar() {
             id: document.canonicalPath || "active-doc",
             title: document.fileName,
             path: document.canonicalPath,
-            fileType: (document.fileExtension.toLowerCase() === "json" ? "json" : "markdown") as
-              | "markdown"
-              | "json",
+            fileType: inferFileType(document.fileExtension),
             isActive: true,
             isLoading: false,
             hasError: false,

@@ -314,9 +314,10 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
           return docId;
         }
 
-        // 4. Asynchronously parse Markdown AST
+        // 4. Asynchronously parse Markdown / MDX AST
+        const isMdx = loaded.fileExtension.toLowerCase() === "mdx";
         try {
-          const parsed = await parseMarkdown(loaded.rawContent);
+          const parsed = await parseMarkdown(loaded.rawContent, isMdx ? { mdx: true } : undefined);
           // Concurrency check: Verify generation hasn't changed and document still exists
           if (
             documentGenerations.get(docId) === generation &&
@@ -408,7 +409,8 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
     clearLiveParseTimer(id);
 
     const isDirty = content !== targetDoc.savedContent;
-    const isMarkdown = targetDoc.fileType === "markdown";
+    const isMarkdownOrMdx = targetDoc.fileType === "markdown" || targetDoc.fileType === "mdx";
+    const isMdx = targetDoc.fileType === "mdx";
 
     const updated = get().documents.map((d) =>
       d.id === id
@@ -422,7 +424,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
     );
     set(syncActiveState(updated, get().activeDocumentId));
 
-    if (!isMarkdown) return;
+    if (!isMarkdownOrMdx) return;
 
     const timer = setTimeout(async () => {
       parseDebounceTimers.delete(id);
@@ -430,7 +432,7 @@ export const useDocumentStore = create<DocumentState>((set, get) => ({
       if (!get().documents.some((d) => d.id === id)) return;
 
       try {
-        const parsed = await parseMarkdown(content);
+        const parsed = await parseMarkdown(content, isMdx ? { mdx: true } : undefined);
         if (
           parseRevisions.get(id) === nextRevision &&
           get().documents.some((d) => d.id === id)

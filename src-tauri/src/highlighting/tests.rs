@@ -148,3 +148,28 @@ fn test_oversized_code_fallback() {
     assert_eq!(result.lines.len(), 1);
     assert_eq!(result.lines[0].tokens[0].content.len(), 1_000_010);
 }
+
+#[test]
+fn test_dark_mode_tokens_have_readable_luminance() {
+    let code = "// comment\nlet x = 1;";
+    let result = highlight_code(code, Some("rust"), Some("dark"));
+
+    for line in &result.lines {
+        for token in &line.tokens {
+            if let Some(hex) = &token.color {
+                let hex = hex.trim_start_matches('#');
+                let r = u8::from_str_radix(&hex[0..2], 16).unwrap() as f64;
+                let g = u8::from_str_radix(&hex[2..4], 16).unwrap() as f64;
+                let b = u8::from_str_radix(&hex[4..6], 16).unwrap() as f64;
+                let luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                assert!(
+                    luminance >= 134.0,
+                    "Dark mode token {:?} color #{} has too low luminance: {}",
+                    token.content,
+                    hex,
+                    luminance
+                );
+            }
+        }
+    }
+}

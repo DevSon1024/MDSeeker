@@ -14,9 +14,11 @@ import {
 } from "lucide-react";
 import { Tooltip } from "@/components/common/Tooltip";
 
+import { SourceLanguage } from "./SourceEditorExtensions";
+
 interface SourceToolbarProps {
   fileName?: string;
-  language?: "markdown" | "json";
+  language?: SourceLanguage;
   lineCount: number;
   charCount: number;
   rawContent: string;
@@ -92,7 +94,7 @@ export function SourceToolbar({
         </div>
 
         <span className="px-1.5 py-0.5 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-bg-subtle-hover)] border border-[var(--fluent-border-subtle)] text-[10px] font-mono text-[var(--fluent-text-tertiary)] flex-shrink-0">
-          {language === "json" ? "JSON" : "Markdown"}
+          {language === "json" ? "JSON" : language === "mdx" ? "MDX" : "Markdown"}
         </span>
 
         {isDirty && (

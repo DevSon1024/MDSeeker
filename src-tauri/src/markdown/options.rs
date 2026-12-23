@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 /// Configuration options for the Markdown parsing engine.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct MarkdownParseOptions {
     /// Enable GitHub-flavored tables.
     pub tables: bool,
@@ -23,6 +23,9 @@ pub struct MarkdownParseOptions {
     pub yaml_metadata: bool,
     /// Enable mathematical expressions ($...$ and $$...$$).
     pub math: bool,
+    /// Enable MDX mode (ESM import/export blocks and PascalCase JSX components).
+    #[serde(default)]
+    pub mdx: bool,
 }
 
 impl Default for MarkdownParseOptions {
@@ -37,6 +40,7 @@ impl Default for MarkdownParseOptions {
             gfm_admonitions: true,
             yaml_metadata: true,
             math: true,
+            mdx: false,
         }
     }
 }

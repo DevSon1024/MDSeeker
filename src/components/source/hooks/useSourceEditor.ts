@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import { EditorState } from "@codemirror/state";
 import {
   EditorView,
@@ -7,11 +7,11 @@ import {
   highlightActiveLine,
 } from "@codemirror/view";
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
-import { markdown } from "@codemirror/lang-markdown";
-import { json } from "@codemirror/lang-json";
 import { history } from "@codemirror/commands";
 import {
   createSourceEditorExtensions,
+  getLanguageExtension,
+  SourceLanguage,
   lineNumbersCompartment,
   highlightActiveLineCompartment,
   lineWrappingCompartment,
@@ -28,7 +28,7 @@ interface UseSourceEditorProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   content: string;
   isDark: boolean;
-  language?: "markdown" | "json";
+  language?: SourceLanguage;
   documentId?: string | null;
   onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
@@ -93,7 +93,16 @@ export function useSourceEditor({
 
     viewRef.current = view;
 
+    const scroller = view.scrollDOM;
+    const handleNativeScroll = () => {
+      if (onScrollRef.current) {
+        onScrollRef.current(scroller.scrollTop, scroller.scrollHeight, scroller.clientHeight);
+      }
+    };
+    scroller.addEventListener("scroll", handleNativeScroll, { passive: true });
+
     return () => {
+      scroller.removeEventListener("scroll", handleNativeScroll);
       view.destroy();
       viewRef.current = null;
     };
@@ -141,7 +150,7 @@ export function useSourceEditor({
     if (!view) return;
 
     view.dispatch({
-      effects: languageCompartment.reconfigure(language === "json" ? json() : markdown()),
+      effects: languageCompartment.reconfigure(getLanguageExtension(language)),
     });
   }, [language]);
 
@@ -226,13 +235,26 @@ export function useSourceEditor({
     return view.scrollDOM ? view.scrollDOM.scrollTop : 0;
   }, []);
 
-  return {
-    getView: () => viewRef.current,
-    openSearch,
-    closeSearch,
-    scrollToRatio,
-    getScrollRatio,
-    scrollToPosition,
-    getScrollPosition,
-  };
+  const getView = useCallback(() => viewRef.current, []);
+
+  return useMemo(
+    () => ({
+      getView,
+      openSearch,
+      closeSearch,
+      scrollToRatio,
+      getScrollRatio,
+      scrollToPosition,
+      getScrollPosition,
+    }),
+    [
+      getView,
+      openSearch,
+      closeSearch,
+      scrollToRatio,
+      getScrollRatio,
+      scrollToPosition,
+      getScrollPosition,
+    ]
+  );
 }

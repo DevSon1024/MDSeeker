@@ -50,7 +50,11 @@ pub fn process_incoming_args(args: &[String], cwd: &str) -> Vec<String> {
         match ext_opt {
             Some(ext) => {
                 let ext_lower = ext.to_lowercase();
-                if ext_lower != "md" && ext_lower != "markdown" && ext_lower != "json" {
+                if ext_lower != "md"
+                    && ext_lower != "markdown"
+                    && ext_lower != "mdx"
+                    && ext_lower != "json"
+                {
                     continue;
                 }
             }

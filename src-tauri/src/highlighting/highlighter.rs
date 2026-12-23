@@ -6,6 +6,7 @@ use syntect::util::LinesWithEndings;
 
 use super::themes::{format_font_style, format_hex_color, select_theme};
 use super::types::{HighlightResult, HighlightedLine, HighlightedToken};
+use syntect::highlighting::Color;
 
 static SYNTAX_SET: OnceLock<SyntaxSet> = OnceLock::new();
 static THEME_SET: OnceLock<ThemeSet> = OnceLock::new();
@@ -87,6 +88,30 @@ fn resolve_syntax<'a>(
     )
 }
 
+/// Ensures every foreground token color has accessible contrast (>= ~4.5:1) on dark code surfaces.
+fn ensure_dark_contrast(color: Color) -> Color {
+    let luminance = 0.299 * (color.r as f32) + 0.587 * (color.g as f32) + 0.114 * (color.b as f32);
+    let min_luminance = 155.0;
+    if luminance >= min_luminance {
+        return color;
+    }
+    if luminance < 10.0 {
+        return Color {
+            r: 156,
+            g: 163,
+            b: 175,
+            a: color.a,
+        };
+    }
+    let scale = min_luminance / luminance;
+    Color {
+        r: ((color.r as f32) * scale).min(255.0) as u8,
+        g: ((color.g as f32) * scale).min(255.0) as u8,
+        b: ((color.b as f32) * scale).min(255.0) as u8,
+        a: color.a,
+    }
+}
+
 /// Highlights source code into structured tokens, preserving every character and line break.
 pub fn highlight_code(
     code: &str,
@@ -98,6 +123,7 @@ pub fn highlight_code(
 
     let (syntax, resolved_lang) = resolve_syntax(syntax_set, language);
     let theme = select_theme(theme_set, theme_mode);
+    let is_dark_mode = !matches!(theme_mode, Some("light"));
 
     // Oversized protection or empty code
     if code.len() > MAX_HIGHLIGHT_CODE_SIZE || code.is_empty() {
@@ -125,10 +151,17 @@ pub fn highlight_code(
             Ok(ranges) => {
                 let tokens = ranges
                     .into_iter()
-                    .map(|(style, text)| HighlightedToken {
-                        content: text.to_string(),
-                        color: Some(format_hex_color(style.foreground)),
-                        font_style: format_font_style(style.font_style),
+                    .map(|(style, text)| {
+                        let fg = if is_dark_mode {
+                            ensure_dark_contrast(style.foreground)
+                        } else {
+                            style.foreground
+                        };
+                        HighlightedToken {
+                            content: text.to_string(),
+                            color: Some(format_hex_color(fg)),
+                            font_style: format_font_style(style.font_style),
+                        }
                     })
                     .collect();
                 lines.push(HighlightedLine { tokens });

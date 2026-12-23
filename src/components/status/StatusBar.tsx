@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { FileText, FileJson, Eye, Braces } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
-import { isJsonDocument } from "@/types/document";
+import { isJsonDocument, isMdxDocument } from "@/types/document";
 import { parseJsonSafe } from "@/components/json/jsonGraphLayout";
 import { formatFileSize } from "@/components/workspace/EmptyWorkspace";
 import { Tooltip } from "@/components/common/Tooltip";
@@ -12,6 +12,7 @@ export function StatusBar() {
   const { document, parsedDocument, isParsing, isDirty, isSaving, saveError } = useDocumentStore();
 
   const isJson = isJsonDocument(document);
+  const isMdx = isMdxDocument(document);
   const jsonValid = useMemo(() => {
     if (!isJson || !document) return true;
     return parseJsonSafe(document.rawContent).ok;
@@ -83,6 +84,14 @@ export function StatusBar() {
           </div>
         ) : parsedDocument ? (
           <div className="hidden sm:flex items-center gap-2 text-[var(--fluent-text-secondary)]">
+            {isMdx && (
+              <>
+                <span className="px-1.5 py-0.2 rounded-[var(--fluent-radius-xs)] bg-[var(--fluent-accent-subtle)] text-[var(--fluent-accent)] font-mono text-[10px] font-semibold">
+                  MDX
+                </span>
+                <span>·</span>
+              </>
+            )}
             <span>{parsedDocument.metadata.wordCount.toLocaleString()} words</span>
             <span>·</span>
             <span>{parsedDocument.metadata.characterCount.toLocaleString()} chars</span>

@@ -36,7 +36,7 @@ impl fmt::Display for FileError {
             FileError::UnsupportedExtension(path) => {
                 write!(
                     f,
-                    "Unsupported file format for '{}'. Only .md, .markdown, and .json are supported.",
+                    "Unsupported file format for '{}'. Only .md, .markdown, .mdx, and .json are supported.",
                     path
                 )
             }
@@ -86,7 +86,7 @@ impl From<FileError> for FileErrorResponse {
             },
             FileError::UnsupportedExtension(path) => FileErrorResponse {
                 code: "UNSUPPORTED_EXTENSION".to_string(),
-                message: "Only Markdown (.md, .markdown) and JSON (.json) documents are supported."
+                message: "Only Markdown (.md, .markdown, .mdx) and JSON (.json) documents are supported."
                     .to_string(),
                 path: Some(path),
                 details: None,

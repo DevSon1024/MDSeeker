@@ -10,6 +10,7 @@ import {
 } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
 import { json } from "@codemirror/lang-json";
+import { tsxLanguage } from "@codemirror/lang-javascript";
 import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { search, searchKeymap } from "@codemirror/search";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -46,9 +47,17 @@ export function getTypographyExtension(
   });
 }
 
+export type SourceLanguage = "markdown" | "mdx" | "json";
+
+export function getLanguageExtension(language: SourceLanguage = "markdown"): Extension {
+  if (language === "json") return json();
+  if (language === "mdx") return markdown({ defaultCodeLanguage: tsxLanguage });
+  return markdown();
+}
+
 export interface SourceEditorConfig {
   isDark: boolean;
-  language?: "markdown" | "json";
+  language?: SourceLanguage;
   settings?: SourceSettings;
   onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
@@ -89,8 +98,8 @@ export function createSourceEditorExtensions(config: SourceEditorConfig): Extens
     bracketMatching(),
     indentOnInput(),
 
-    // Language support (Markdown or JSON)
-    languageCompartment.of(config.language === "json" ? json() : markdown()),
+    // Language support (Markdown, MDX, or JSON)
+    languageCompartment.of(getLanguageExtension(config.language ?? "markdown")),
 
     // In-editor Search
     search({ top: true }),
@@ -110,21 +119,6 @@ export function createSourceEditorExtensions(config: SourceEditorConfig): Extens
         if (update.docChanged) {
           changeHandler(update.state.doc.toString());
         }
-      })
-    );
-  }
-
-  // Optional scroll listener
-  if (config.onScroll) {
-    const scrollHandler = config.onScroll;
-    extensions.push(
-      EditorView.domEventHandlers({
-        scroll(event) {
-          const target = event.target as HTMLElement;
-          if (target && target.classList.contains("cm-scroller")) {
-            scrollHandler(target.scrollTop, target.scrollHeight, target.clientHeight);
-          }
-        },
       })
     );
   }

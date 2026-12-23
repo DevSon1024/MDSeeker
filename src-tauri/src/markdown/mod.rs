@@ -1,4 +1,5 @@
 pub mod errors;
+pub mod mdx;
 pub mod options;
 pub mod parser;
 pub mod types;

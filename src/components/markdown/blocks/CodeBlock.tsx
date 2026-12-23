@@ -12,13 +12,23 @@ export const CodeBlock: React.FC<{ node: CodeBlockType }> = ({ node }) => {
 
   const { theme } = useUIStore();
   const { codeBlocks } = useSettingsStore((s) => s.settings);
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    setSystemDark(media.matches);
+    const listener = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    media.addEventListener("change", listener);
+    return () => media.removeEventListener("change", listener);
+  }, []);
 
   // Compute effective highlighting theme
-  const isDark =
-    typeof window !== "undefined"
-      ? theme === "dark" ||
-        (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
-      : false;
+  const isDark = theme === "dark" || (theme === "system" && systemDark);
 
   const effectiveTheme: "light" | "dark" =
     codeBlocks.theme === "dark"
@@ -31,12 +41,8 @@ export const CodeBlock: React.FC<{ node: CodeBlockType }> = ({ node }) => {
 
   const rawLanguage = (node.language || "").trim().toLowerCase();
 
-  // If language is mermaid, delegate to dedicated MermaidBlock
-  if (rawLanguage === "mermaid") {
-    return <MermaidBlock code={node.code} />;
-  }
-
   useEffect(() => {
+    if (rawLanguage === "mermaid") return;
     let isMounted = true;
 
     highlightCode(node.code, node.language, effectiveTheme).then((res) => {
@@ -48,7 +54,12 @@ export const CodeBlock: React.FC<{ node: CodeBlockType }> = ({ node }) => {
     return () => {
       isMounted = false;
     };
-  }, [node.code, node.language, effectiveTheme]);
+  }, [node.code, node.language, effectiveTheme, rawLanguage]);
+
+  // If language is mermaid, delegate to dedicated MermaidBlock
+  if (rawLanguage === "mermaid") {
+    return <MermaidBlock code={node.code} />;
+  }
 
   const handleCopy = async () => {
     try {
@@ -116,7 +127,7 @@ export const CodeBlock: React.FC<{ node: CodeBlockType }> = ({ node }) => {
               {codeBlocks.showLineNumbers && (
                 <span
                   aria-hidden="true"
-                  className="select-none text-right pr-4 text-[var(--fluent-text-disabled)] font-mono min-w-[2.5rem] opacity-60 text-[11px] leading-normal"
+                  className="select-none text-right pr-4 text-[var(--fluent-text-tertiary)] font-mono min-w-[2.5rem] text-[11px] leading-normal"
                 >
                   {lineIdx + 1}
                 </span>

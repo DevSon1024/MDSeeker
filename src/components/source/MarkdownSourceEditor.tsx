@@ -3,12 +3,13 @@ import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { SourceToolbar } from "./SourceToolbar";
 import { useSourceEditor, SourceEditorHandle } from "./hooks/useSourceEditor";
+import { SourceLanguage } from "./SourceEditorExtensions";
 import { ReaderSearchBar } from "@/components/reader/ReaderSearchBar";
 
 export interface MarkdownSourceEditorProps {
   content: string;
   fileName?: string;
-  language?: "markdown" | "json";
+  language?: SourceLanguage;
   onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
   showSyncToggle?: boolean;
@@ -121,9 +122,12 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
 
     useImperativeHandle(ref, () => handle, [handle]);
 
-    // Restore scroll position when active document changes or on mount
+    const lastRestoredDocIdRef = useRef<string | null>(null);
+
+    // Restore scroll position only when switching to a different document
     useEffect(() => {
-      if (!activeDocumentId) return;
+      if (!activeDocumentId || lastRestoredDocIdRef.current === activeDocumentId) return;
+      lastRestoredDocIdRef.current = activeDocumentId;
       const activeDoc = getActiveDocument();
       if (activeDoc && typeof activeDoc.sourceScrollPosition === "number") {
         handle.scrollToPosition(activeDoc.sourceScrollPosition);

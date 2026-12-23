@@ -1,70 +1,183 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { ListTree, X, FileQuestion, Hash } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
 import { useDocumentStore } from "@/stores/documentStore";
 import { IconButton } from "@/components/common/IconButton";
-import { extractOutline, OutlineHeading } from "./outlineUtils";
+import {
+  extractOutline,
+  OutlineHeading,
+  OUTLINE_SCROLL_OFFSET,
+  findScrollableReaderContainer,
+  computeActiveHeadingId,
+} from "./outlineUtils";
 
 export function OutlineSidebar() {
   const { isSidebarOpen, setSidebarOpen } = useUIStore();
   const { parsedDocument } = useDocumentStore();
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const clampedHeadingIdRef = useRef<string | null>(null);
+  const programmaticTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const readerContainerRef = useRef<HTMLElement | null>(null);
 
   const headings = useMemo(() => {
     return extractOutline(parsedDocument);
   }, [parsedDocument]);
 
+  const releaseProgrammaticLock = useCallback(() => {
+    if (programmaticTimerRef.current !== null) {
+      clearTimeout(programmaticTimerRef.current);
+      programmaticTimerRef.current = null;
+    }
+    isProgrammaticScrollRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      releaseProgrammaticLock();
+    };
+  }, [releaseProgrammaticLock]);
+
   // Track active heading during scroll with RAF throttling to eliminate layout thrashing
   useEffect(() => {
     if (headings.length === 0) {
       setActiveHeadingId(null);
+      clampedHeadingIdRef.current = null;
+      releaseProgrammaticLock();
       return;
     }
 
     let rafId: number | null = null;
 
-    const handleScroll = () => {
+    const isReaderScrollTarget = (target: EventTarget | null): boolean => {
+      if (target === navRef.current) return false;
+      if (target instanceof HTMLElement) {
+        if (target.classList.contains("cm-scroller")) return false;
+        const label = target.getAttribute("aria-label");
+        if (label === "Split reading pane" || label === "Markdown document content") {
+          readerContainerRef.current = target;
+          return true;
+        }
+        return target === readerContainerRef.current;
+      }
+      return target === document || target === window;
+    };
+
+    const handleScroll = (event: Event) => {
+      if (!isReaderScrollTarget(event.target)) return;
+      if (isProgrammaticScrollRef.current || clampedHeadingIdRef.current !== null) return;
       if (rafId !== null) return;
 
       rafId = requestAnimationFrame(() => {
         rafId = null;
+        if (isProgrammaticScrollRef.current || clampedHeadingIdRef.current !== null) return;
 
-        // Find heading closest to top of reader viewport
-        const headingElements = headings
-          .map((h) => ({ id: h.id, el: document.getElementById(h.id) }))
-          .filter((item): item is { id: string; el: HTMLElement } => item.el !== null);
-
-        if (headingElements.length === 0) return;
-
-        const viewportTop = 80;
-        let currentActiveId = headingElements[0].id;
-
-        for (const item of headingElements) {
-          const rect = item.el.getBoundingClientRect();
-          if (rect.top <= viewportTop + 40) {
-            currentActiveId = item.id;
-          } else {
-            break;
+        let container = readerContainerRef.current;
+        if (!container) {
+          const firstHeadingEl = document.getElementById(headings[0].id);
+          if (firstHeadingEl) {
+            container = findScrollableReaderContainer(firstHeadingEl);
+            readerContainerRef.current = container;
           }
         }
 
-        setActiveHeadingId(currentActiveId);
+        const nextActiveId = computeActiveHeadingId(headings, container);
+        if (nextActiveId !== null) {
+          setActiveHeadingId(nextActiveId);
+        }
       });
     };
 
+    const handleScrollEnd = (event: Event) => {
+      if (isProgrammaticScrollRef.current && isReaderScrollTarget(event.target)) {
+        releaseProgrammaticLock();
+      }
+    };
+
+    const handleManualUserScroll = (event: Event) => {
+      if (navRef.current && event.target instanceof Node && navRef.current.contains(event.target)) {
+        return;
+      }
+      if (event.type === "keydown") {
+        const key = (event as KeyboardEvent).key;
+        if (
+          key !== "ArrowUp" &&
+          key !== "ArrowDown" &&
+          key !== "PageUp" &&
+          key !== "PageDown" &&
+          key !== "Home" &&
+          key !== "End" &&
+          key !== " "
+        ) {
+          return;
+        }
+      }
+      clampedHeadingIdRef.current = null;
+      if (isProgrammaticScrollRef.current) {
+        releaseProgrammaticLock();
+      }
+    };
+
     window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("scrollend", handleScrollEnd, true);
+    window.addEventListener("wheel", handleManualUserScroll, { capture: true, passive: true });
+    window.addEventListener("touchmove", handleManualUserScroll, { capture: true, passive: true });
+    window.addEventListener("pointerdown", handleManualUserScroll, true);
+    window.addEventListener("keydown", handleManualUserScroll, true);
+
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("scrollend", handleScrollEnd, true);
+      window.removeEventListener("wheel", handleManualUserScroll, true);
+      window.removeEventListener("touchmove", handleManualUserScroll, true);
+      window.removeEventListener("pointerdown", handleManualUserScroll, true);
+      window.removeEventListener("keydown", handleManualUserScroll, true);
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }
     };
-  }, [headings]);
+  }, [headings, releaseProgrammaticLock]);
 
   const handleHeadingClick = (heading: OutlineHeading) => {
     setActiveHeadingId(heading.id);
     const el = document.getElementById(heading.id);
-    if (el) {
+    if (!el) return;
+
+    const container = findScrollableReaderContainer(el);
+    readerContainerRef.current = container;
+
+    releaseProgrammaticLock();
+    isProgrammaticScrollRef.current = true;
+    programmaticTimerRef.current = setTimeout(() => {
+      releaseProgrammaticLock();
+    }, 500);
+
+    if (container) {
+      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+      const rawTarget =
+        el.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop -
+        OUTLINE_SCROLL_OFFSET;
+      const targetScrollTop = Math.max(0, Math.min(rawTarget, maxScroll));
+      const isClamped = rawTarget > maxScroll + 1;
+
+      clampedHeadingIdRef.current = isClamped ? heading.id : null;
+
+      if (Math.abs(container.scrollTop - targetScrollTop) < 1) {
+        releaseProgrammaticLock();
+        return;
+      }
+
+      if (typeof container.scrollTo === "function") {
+        container.scrollTo({ top: targetScrollTop, behavior: "smooth" });
+      } else {
+        container.scrollTop = targetScrollTop;
+        releaseProgrammaticLock();
+      }
+    } else {
+      clampedHeadingIdRef.current = null;
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
@@ -134,6 +247,7 @@ export function OutlineSidebar() {
         </div>
       ) : (
         <nav
+          ref={navRef}
           role="navigation"
           aria-label="Table of contents"
           className="flex-1 overflow-y-auto p-2 space-y-0.5 select-none"

@@ -61,7 +61,7 @@ struct ActiveTable {
 }
 
 /// State machine builder for Markdown AST construction.
-struct MarkdownAstBuilder {
+pub(crate) struct MarkdownAstBuilder {
     block_stack: Vec<BlockContainer>,
     inline_stack: Vec<InlineFrame>,
 
@@ -77,7 +77,7 @@ struct MarkdownAstBuilder {
 }
 
 impl MarkdownAstBuilder {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             block_stack: vec![BlockContainer::Root(Vec::new())],
             inline_stack: Vec::new(),
@@ -242,7 +242,7 @@ impl MarkdownAstBuilder {
         }
     }
 
-    fn build(mut self, parser: Parser) -> Result<MarkdownDocument, ParseError> {
+    pub(crate) fn build(mut self, parser: Parser) -> Result<MarkdownDocument, ParseError> {
         for event in parser {
             match event {
                 Event::Start(tag) => self.handle_start_tag(tag),
@@ -701,12 +701,15 @@ impl MarkdownAstBuilder {
     }
 }
 
-/// Parses raw Markdown content into a structured AST representation.
+/// Parses raw Markdown or MDX content into a structured AST representation.
 pub fn parse_markdown(
     input: &str,
     options: Option<MarkdownParseOptions>,
 ) -> Result<MarkdownDocument, ParseError> {
     let opts = options.unwrap_or_default();
+    if opts.mdx {
+        return super::mdx::parse_mdx(input, &opts);
+    }
     let cmark_opts: Options = (&opts).into();
     let parser = Parser::new_ext(input, cmark_opts);
     let builder = MarkdownAstBuilder::new();
@@ -714,7 +717,10 @@ pub fn parse_markdown(
 }
 
 /// Extracts document metadata from parsed AST blocks and frontmatter.
-fn extract_metadata(blocks: &[BlockNode], frontmatter: Option<&str>) -> DocumentParseMetadata {
+pub(crate) fn extract_metadata(
+    blocks: &[BlockNode],
+    frontmatter: Option<&str>,
+) -> DocumentParseMetadata {
     let mut collector = MetadataCollector::default();
 
     // Check frontmatter title first
@@ -851,7 +857,12 @@ fn extract_metadata(blocks: &[BlockNode], frontmatter: Option<&str>) -> Document
                 BlockNode::FootnoteDefinition { content, .. } => {
                     scan_blocks(content, collector);
                 }
-                BlockNode::HtmlBlock { .. } | BlockNode::ThematicBreak => {}
+                BlockNode::MdxJsxElement { children, .. } => {
+                    scan_blocks(children, collector);
+                }
+                BlockNode::MdxEsm { .. }
+                | BlockNode::HtmlBlock { .. }
+                | BlockNode::ThematicBreak => {}
             }
         }
     }
