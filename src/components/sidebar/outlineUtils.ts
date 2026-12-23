@@ -1,9 +1,69 @@
 import { BlockNode, InlineNode, MarkdownDocument } from "@/types/markdown";
 
+export const OUTLINE_SCROLL_OFFSET = 24;
+export const OUTLINE_SCROLL_TOLERANCE = 8;
+
 export interface OutlineHeading {
   id: string;
   text: string;
   level: number;
+}
+
+/**
+ * Finds the scrollable reader container enclosing a heading element.
+ */
+export function findScrollableReaderContainer(headingEl: HTMLElement): HTMLElement | null {
+  const explicitContainer = headingEl.closest(
+    '[aria-label="Split reading pane"], [aria-label="Markdown document content"]'
+  );
+  if (explicitContainer instanceof HTMLElement) {
+    return explicitContainer;
+  }
+
+  let current = headingEl.parentElement;
+  while (current && current !== document.body && current !== document.documentElement) {
+    const style = window.getComputedStyle(current);
+    const overflowY = style.overflowY;
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      current.scrollHeight > current.clientHeight
+    ) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+
+  return null;
+}
+
+/**
+ * Computes which heading should be highlighted as active based on scroll position
+ * relative to the reader container using the unified OUTLINE_SCROLL_OFFSET.
+ */
+export function computeActiveHeadingId(
+  headings: OutlineHeading[],
+  container: HTMLElement | null
+): string | null {
+  const headingElements = headings
+    .map((h) => ({ id: h.id, el: document.getElementById(h.id) }))
+    .filter((item): item is { id: string; el: HTMLElement } => item.el !== null);
+
+  if (headingElements.length === 0) return null;
+
+  const containerTop = container ? container.getBoundingClientRect().top : 0;
+  const threshold = OUTLINE_SCROLL_OFFSET + OUTLINE_SCROLL_TOLERANCE;
+  let currentActiveId = headingElements[0].id;
+
+  for (const item of headingElements) {
+    const relativeTop = item.el.getBoundingClientRect().top - containerTop;
+    if (relativeTop <= threshold) {
+      currentActiveId = item.id;
+    } else {
+      break;
+    }
+  }
+
+  return currentActiveId;
 }
 
 /**
