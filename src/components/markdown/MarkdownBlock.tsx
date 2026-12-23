@@ -10,6 +10,8 @@ import { ThematicBreakBlock } from "./blocks/ThematicBreakBlock";
 import { HtmlBlock } from "./blocks/HtmlBlock";
 import { FootnoteBlock } from "./blocks/FootnoteBlock";
 import { BlockMath } from "./math/BlockMath";
+import { MdxEsmBlock } from "./blocks/MdxEsmBlock";
+import { MdxJsxBlock } from "./blocks/MdxJsxBlock";
 
 interface MarkdownBlockProps {
   node: BlockNode;
@@ -41,6 +43,10 @@ export const MarkdownBlock: React.FC<MarkdownBlockProps> = ({ node, docPath }) =
       return <FootnoteBlock node={node} docPath={docPath} />;
     case "blockMath":
       return <BlockMath node={node} />;
+    case "mdxEsm":
+      return <MdxEsmBlock node={node} />;
+    case "mdxJsxElement":
+      return <MdxJsxBlock node={node} docPath={docPath} />;
     default:
       return null;
   }

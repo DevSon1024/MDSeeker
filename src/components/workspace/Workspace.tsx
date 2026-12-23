@@ -1,6 +1,6 @@
 import { useDocumentStore } from "@/stores/documentStore";
 import { useUIStore } from "@/stores/uiStore";
-import { isJsonDocument } from "@/types/document";
+import { isJsonDocument, isMdxDocument } from "@/types/document";
 import { EmptyWorkspace } from "./EmptyWorkspace";
 import { MarkdownReader } from "@/components/markdown/MarkdownReader";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
@@ -32,10 +32,10 @@ export function Workspace() {
           <div className="p-4 rounded-2xl bg-[var(--fluent-bg-card)] border border-[var(--fluent-border-card)] shadow-[var(--fluent-shadow-flyout)] flex flex-col items-center gap-2">
             <ArrowDownToLine className="w-8 h-8 text-[var(--fluent-accent)] animate-bounce" />
             <span className="text-[14px] font-semibold text-[var(--fluent-text-primary)]">
-              Drop Markdown or JSON file to open
+              Drop Markdown, MDX, or JSON file to open
             </span>
             <span className="text-[12px] text-[var(--fluent-text-secondary)]">
-              Supports .md, .markdown, and .json
+              Supports .md, .markdown, .mdx, and .json
             </span>
           </div>
         </div>
@@ -130,6 +130,7 @@ export function Workspace() {
             <MarkdownSourceEditor
               content={document.rawContent}
               fileName={document.fileName}
+              language={isMdxDocument(document) ? "mdx" : "markdown"}
             />
           ) : (
             <SplitWorkspace

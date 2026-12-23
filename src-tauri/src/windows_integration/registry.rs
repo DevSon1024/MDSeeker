@@ -102,6 +102,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
         .set_value(".markdown", &"MDSeeker.Document")
         .map_err(|e| format!("Failed to set .markdown association: {}", e))?;
     file_assoc
+        .set_value(".mdx", &"MDSeeker.Document")
+        .map_err(|e| format!("Failed to set .mdx association: {}", e))?;
+    file_assoc
         .set_value(".json", &"MDSeeker.JsonDocument")
         .map_err(|e| format!("Failed to set .json association: {}", e))?;
 
@@ -237,6 +240,20 @@ pub fn register_windows_default_app() -> Result<(), String> {
             )
         })?;
 
+    let (dot_mdx, _) = classes
+        .create_subkey(".mdx")
+        .map_err(|e| format!("Failed to open .mdx class: {}", e))?;
+    let _ = dot_mdx.set_value("", &"MDSeeker.Document");
+    if let Ok((dot_mdx_icon, _)) = dot_mdx.create_subkey("DefaultIcon") {
+        let _ = dot_mdx_icon.set_value("", &md_icon_value);
+    }
+    let (open_with_mdx, _) = dot_mdx
+        .create_subkey("OpenWithProgids")
+        .map_err(|e| format!("Failed to open .mdx OpenWithProgids: {}", e))?;
+    open_with_mdx
+        .set_value("MDSeeker.Document", &"")
+        .map_err(|e| format!("Failed to associate MDSeeker.Document with .mdx: {}", e))?;
+
     let (dot_json, _) = classes
         .create_subkey(".json")
         .map_err(|e| format!("Failed to open .json class: {}", e))?;
@@ -289,6 +306,9 @@ pub fn register_windows_default_app() -> Result<(), String> {
     supported_types
         .set_value(".markdown", &"")
         .map_err(|e| format!("Failed to add .markdown to SupportedTypes: {}", e))?;
+    supported_types
+        .set_value(".mdx", &"")
+        .map_err(|e| format!("Failed to add .mdx to SupportedTypes: {}", e))?;
     supported_types
         .set_value(".json", &"")
         .map_err(|e| format!("Failed to add .json to SupportedTypes: {}", e))?;

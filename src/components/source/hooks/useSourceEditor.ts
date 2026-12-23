@@ -7,11 +7,11 @@ import {
   highlightActiveLine,
 } from "@codemirror/view";
 import { openSearchPanel, closeSearchPanel } from "@codemirror/search";
-import { markdown } from "@codemirror/lang-markdown";
-import { json } from "@codemirror/lang-json";
 import { history } from "@codemirror/commands";
 import {
   createSourceEditorExtensions,
+  getLanguageExtension,
+  SourceLanguage,
   lineNumbersCompartment,
   highlightActiveLineCompartment,
   lineWrappingCompartment,
@@ -28,7 +28,7 @@ interface UseSourceEditorProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   content: string;
   isDark: boolean;
-  language?: "markdown" | "json";
+  language?: SourceLanguage;
   documentId?: string | null;
   onChange?: (content: string) => void;
   onScroll?: (scrollTop: number, scrollHeight: number, clientHeight: number) => void;
@@ -141,7 +141,7 @@ export function useSourceEditor({
     if (!view) return;
 
     view.dispatch({
-      effects: languageCompartment.reconfigure(language === "json" ? json() : markdown()),
+      effects: languageCompartment.reconfigure(getLanguageExtension(language)),
     });
   }, [language]);
 

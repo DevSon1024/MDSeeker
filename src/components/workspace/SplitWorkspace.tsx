@@ -4,6 +4,7 @@ import { MarkdownDocument } from "@/types/markdown";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
 import { SourceEditorHandle } from "@/components/source/hooks/useSourceEditor";
+import { isMdxDocument } from "@/types/document";
 import { useDocumentStore } from "@/stores/documentStore";
 import { AlertTriangle } from "lucide-react";
 
@@ -179,6 +180,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
           ref={sourceEditorRef}
           content={document.rawContent}
           fileName={document.fileName}
+          language={isMdxDocument(document) ? "mdx" : "markdown"}
           onScroll={handleSourceScroll}
           showSyncToggle={true}
           isSyncEnabled={isSyncEnabled}

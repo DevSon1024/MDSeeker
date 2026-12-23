@@ -31,7 +31,7 @@ export interface ValidationResult {
   error?: FileErrorResponse;
 }
 
-export type DocumentFileType = "markdown" | "json";
+export type DocumentFileType = "markdown" | "mdx" | "json";
 
 export interface LoadedDocument {
   canonicalPath: string;
@@ -73,9 +73,16 @@ export interface OpenDocument {
 }
 
 export function inferFileType(extension: string): DocumentFileType {
-  return extension.toLowerCase() === "json" ? "json" : "markdown";
+  const lower = extension.toLowerCase();
+  if (lower === "json") return "json";
+  if (lower === "mdx") return "mdx";
+  return "markdown";
 }
 
 export function isJsonDocument(doc: Pick<LoadedDocument, "fileExtension"> | null | undefined): boolean {
   return !!doc && doc.fileExtension.toLowerCase() === "json";
+}
+
+export function isMdxDocument(doc: Pick<LoadedDocument, "fileExtension"> | null | undefined): boolean {
+  return !!doc && doc.fileExtension.toLowerCase() === "mdx";
 }

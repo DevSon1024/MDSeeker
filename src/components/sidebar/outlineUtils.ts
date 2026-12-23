@@ -85,6 +85,8 @@ export function extractOutline(doc: MarkdownDocument | null): OutlineHeading[] {
         for (const item of block.items) {
           scan(item.content);
         }
+      } else if (block.type === "mdxJsxElement") {
+        scan(block.children);
       }
     }
   }

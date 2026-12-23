@@ -1,12 +1,13 @@
 import React from "react";
 import { FileText, FileJson, X, Loader2, AlertCircle } from "lucide-react";
 import { Tooltip } from "@/components/common/Tooltip";
+import { DocumentFileType } from "@/types/document";
 
 export interface TabItem {
   id: string;
   title: string;
   path?: string;
-  fileType?: "markdown" | "json";
+  fileType?: DocumentFileType;
   isActive: boolean;
   isLoading?: boolean;
   hasError?: boolean;

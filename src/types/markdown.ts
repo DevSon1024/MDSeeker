@@ -28,6 +28,8 @@ export interface MarkdownParseOptions {
   smartPunctuation?: boolean;
   gfmAdmonitions?: boolean;
   yamlMetadata?: boolean;
+  math?: boolean;
+  mdx?: boolean;
 }
 
 export interface ParseError {
@@ -50,9 +52,9 @@ export interface ListItem {
   content: BlockNode[];
 }
 
-/* -------------------------------------------------------------------------- */
+
 /*                                Inline Nodes                                */
-/* -------------------------------------------------------------------------- */
+
 
 export interface TextInline {
   type: "text";
@@ -130,9 +132,9 @@ export type InlineNode =
   | FootnoteReferenceInline
   | InlineMathInline;
 
-/* -------------------------------------------------------------------------- */
+
 /*                                 Block Nodes                                */
-/* -------------------------------------------------------------------------- */
+
 
 export interface HeadingBlock {
   type: "heading";
@@ -193,6 +195,24 @@ export interface BlockMathBlock {
   math: string;
 }
 
+export interface MdxAttribute {
+  name: string;
+  value: string | null;
+}
+
+export interface MdxEsmBlock {
+  type: "mdxEsm";
+  code: string;
+}
+
+export interface MdxJsxElementBlock {
+  type: "mdxJsxElement";
+  name: string;
+  attributes: MdxAttribute[];
+  children: BlockNode[];
+  isSelfClosing: boolean;
+}
+
 export type BlockNode =
   | HeadingBlock
   | ParagraphBlock
@@ -203,11 +223,13 @@ export type BlockNode =
   | TableBlock
   | HtmlBlock
   | FootnoteDefinitionBlock
-  | BlockMathBlock;
+  | BlockMathBlock
+  | MdxEsmBlock
+  | MdxJsxElementBlock;
 
-/* -------------------------------------------------------------------------- */
+
 /*                        Syntax Highlighting Types                           */
-/* -------------------------------------------------------------------------- */
+
 
 export interface HighlightedToken {
   content: string;
@@ -224,9 +246,9 @@ export interface HighlightResult {
   language: string;
 }
 
-/* -------------------------------------------------------------------------- */
+
 /*                              Root Document                                 */
-/* -------------------------------------------------------------------------- */
+
 
 export interface MarkdownDocument {
   blocks: BlockNode[];

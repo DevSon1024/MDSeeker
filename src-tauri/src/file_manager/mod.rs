@@ -202,6 +202,22 @@ mod tests {
     }
 
     #[test]
+    fn test_read_valid_mdx_file() {
+        let dir = TempTestDir::new("valid_mdx");
+        let content = b"import { Callout } from './Callout'\n\n# MDX Doc\n\n<Callout type=\"info\">\nHello MDX\n</Callout>";
+        let file = dir.create_file("guide.mdx", content);
+        let upper_file = dir.create_file("UPPER.MDX", content);
+
+        let res = read_markdown_file(&file.to_string_lossy()).expect("Failed to read valid .mdx");
+        assert_eq!(res.file_name, "guide.mdx");
+        assert_eq!(res.file_extension, "mdx");
+
+        let res_upper =
+            read_markdown_file(&upper_file.to_string_lossy()).expect("Failed to read .MDX");
+        assert_eq!(res_upper.file_extension, "mdx");
+    }
+
+    #[test]
     fn test_error_response_conversion() {
         let err = FileError::FileTooLarge {
             path: "huge.md".to_string(),
