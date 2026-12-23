@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import { EditorState } from "@codemirror/state";
 import {
   EditorView,
@@ -93,7 +93,16 @@ export function useSourceEditor({
 
     viewRef.current = view;
 
+    const scroller = view.scrollDOM;
+    const handleNativeScroll = () => {
+      if (onScrollRef.current) {
+        onScrollRef.current(scroller.scrollTop, scroller.scrollHeight, scroller.clientHeight);
+      }
+    };
+    scroller.addEventListener("scroll", handleNativeScroll, { passive: true });
+
     return () => {
+      scroller.removeEventListener("scroll", handleNativeScroll);
       view.destroy();
       viewRef.current = null;
     };
@@ -226,13 +235,26 @@ export function useSourceEditor({
     return view.scrollDOM ? view.scrollDOM.scrollTop : 0;
   }, []);
 
-  return {
-    getView: () => viewRef.current,
-    openSearch,
-    closeSearch,
-    scrollToRatio,
-    getScrollRatio,
-    scrollToPosition,
-    getScrollPosition,
-  };
+  const getView = useCallback(() => viewRef.current, []);
+
+  return useMemo(
+    () => ({
+      getView,
+      openSearch,
+      closeSearch,
+      scrollToRatio,
+      getScrollRatio,
+      scrollToPosition,
+      getScrollPosition,
+    }),
+    [
+      getView,
+      openSearch,
+      closeSearch,
+      scrollToRatio,
+      getScrollRatio,
+      scrollToPosition,
+      getScrollPosition,
+    ]
+  );
 }

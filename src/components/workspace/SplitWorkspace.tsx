@@ -21,7 +21,26 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
   const containerRef = useRef<HTMLDivElement>(null);
   const readerScrollRef = useRef<HTMLDivElement>(null);
   const sourceEditorRef = useRef<SourceEditorHandle>(null);
-  const isSyncingRef = useRef(false);
+  const activeLeaderRef = useRef<"reader" | "source" | null>(null);
+  const leaderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleLeaderRelease = useCallback(() => {
+    if (leaderTimerRef.current) {
+      clearTimeout(leaderTimerRef.current);
+    }
+    leaderTimerRef.current = setTimeout(() => {
+      activeLeaderRef.current = null;
+      leaderTimerRef.current = null;
+    }, 60);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (leaderTimerRef.current) {
+        clearTimeout(leaderTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeDocumentId = useDocumentStore((s) => s.activeDocumentId);
   const getActiveDocument = useDocumentStore((s) => s.getActiveDocument);
@@ -47,19 +66,17 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
       updateDocumentScrollPosition(activeDocumentId, "reader", readerScrollRef.current.scrollTop);
     }
 
-    if (!isSyncEnabled || isSyncingRef.current || !readerScrollRef.current) return;
+    if (!isSyncEnabled || activeLeaderRef.current === "source" || !readerScrollRef.current) return;
 
     const el = readerScrollRef.current;
     const maxScroll = el.scrollHeight - el.clientHeight;
     if (maxScroll <= 0) return;
 
     const ratio = el.scrollTop / maxScroll;
-    isSyncingRef.current = true;
+    activeLeaderRef.current = "reader";
     sourceEditorRef.current?.scrollToRatio(ratio);
-    setTimeout(() => {
-      isSyncingRef.current = false;
-    }, 40);
-  }, [isSyncEnabled, activeDocumentId, updateDocumentScrollPosition]);
+    scheduleLeaderRelease();
+  }, [isSyncEnabled, activeDocumentId, updateDocumentScrollPosition, scheduleLeaderRelease]);
 
   // Synchronized scrolling: Source -> Reader
   const handleSourceScroll = useCallback(
@@ -68,21 +85,21 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
         updateDocumentScrollPosition(activeDocumentId, "source", scrollTop);
       }
 
-      if (!isSyncEnabled || isSyncingRef.current || !readerScrollRef.current) return;
+      if (!isSyncEnabled || activeLeaderRef.current === "reader" || !readerScrollRef.current) return;
 
       const maxScroll = scrollHeight - clientHeight;
       if (maxScroll <= 0) return;
 
-      const ratio = scrollTop / maxScroll;
-      isSyncingRef.current = true;
       const el = readerScrollRef.current;
-      const targetScroll = ratio * (el.scrollHeight - el.clientHeight);
-      el.scrollTop = targetScroll;
-      setTimeout(() => {
-        isSyncingRef.current = false;
-      }, 40);
+      const readerMax = el.scrollHeight - el.clientHeight;
+      if (readerMax <= 0) return;
+
+      const ratio = scrollTop / maxScroll;
+      activeLeaderRef.current = "source";
+      el.scrollTop = ratio * readerMax;
+      scheduleLeaderRelease();
     },
-    [isSyncEnabled, activeDocumentId, updateDocumentScrollPosition]
+    [isSyncEnabled, activeDocumentId, updateDocumentScrollPosition, scheduleLeaderRelease]
   );
 
   // Resizable Divider Pointer Events

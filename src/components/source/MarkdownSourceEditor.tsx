@@ -122,9 +122,12 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
 
     useImperativeHandle(ref, () => handle, [handle]);
 
-    // Restore scroll position when active document changes or on mount
+    const lastRestoredDocIdRef = useRef<string | null>(null);
+
+    // Restore scroll position only when switching to a different document
     useEffect(() => {
-      if (!activeDocumentId) return;
+      if (!activeDocumentId || lastRestoredDocIdRef.current === activeDocumentId) return;
+      lastRestoredDocIdRef.current = activeDocumentId;
       const activeDoc = getActiveDocument();
       if (activeDoc && typeof activeDoc.sourceScrollPosition === "number") {
         handle.scrollToPosition(activeDoc.sourceScrollPosition);

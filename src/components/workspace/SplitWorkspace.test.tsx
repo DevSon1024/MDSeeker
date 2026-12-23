@@ -109,4 +109,60 @@ describe("SplitWorkspace Component", () => {
     fireEvent.click(syncBtn);
     expect(screen.getByRole("button", { name: /Enable scroll sync/i })).toBeDefined();
   });
+
+  it("synchronizes scroll bidirectionally between Preview and Source without jitter", () => {
+    const { container } = render(
+      <SplitWorkspace
+        document={sampleDoc}
+        parsedDocument={sampleParsed}
+      />
+    );
+
+    const readingPane = screen.getByRole("region", { name: "Split reading pane" });
+    const cmScroller = container.querySelector(".cm-scroller") as HTMLElement;
+    expect(cmScroller).not.toBeNull();
+
+    Object.defineProperty(readingPane, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(readingPane, "clientHeight", { value: 200, configurable: true });
+    Object.defineProperty(cmScroller, "scrollHeight", { value: 2000, configurable: true });
+    Object.defineProperty(cmScroller, "clientHeight", { value: 400, configurable: true });
+
+    // Preview -> Source (50% scroll)
+    readingPane.scrollTop = 400;
+    fireEvent.scroll(readingPane);
+    expect(cmScroller.scrollTop).toBeCloseTo(800, 1);
+
+    // Programmatic echo from Source while Preview is leader must not overwrite Preview
+    readingPane.scrollTop = 400;
+    fireEvent.scroll(cmScroller);
+    expect(readingPane.scrollTop).toBe(400);
+  });
+
+  it("synchronizes Source -> Preview and guards against zero scroll range", () => {
+    const { container } = render(
+      <SplitWorkspace
+        document={sampleDoc}
+        parsedDocument={sampleParsed}
+      />
+    );
+
+    const readingPane = screen.getByRole("region", { name: "Split reading pane" });
+    const cmScroller = container.querySelector(".cm-scroller") as HTMLElement;
+
+    // Zero range guard
+    Object.defineProperty(readingPane, "scrollHeight", { value: 200, configurable: true });
+    Object.defineProperty(readingPane, "clientHeight", { value: 200, configurable: true });
+    fireEvent.scroll(readingPane);
+    expect(cmScroller.scrollTop).toBe(0);
+
+    // Source -> Preview (25% scroll)
+    Object.defineProperty(readingPane, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(readingPane, "clientHeight", { value: 200, configurable: true });
+    Object.defineProperty(cmScroller, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(cmScroller, "clientHeight", { value: 200, configurable: true });
+
+    cmScroller.scrollTop = 200;
+    fireEvent.scroll(cmScroller);
+    expect(readingPane.scrollTop).toBeCloseTo(200, 1);
+  });
 });

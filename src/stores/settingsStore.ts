@@ -55,17 +55,27 @@ export function applyAppearanceToDOM(appearance: AppearanceSettings) {
 
   const root = document.documentElement;
 
-  // Apply accent color & derived subtle tint
+  // Apply accent color & derived subtle tint only when customized;
+  // otherwise let themes.css provide light (#0067c0) vs dark (#60cdff) tokens.
   const accent = appearance.accentColor || DEFAULT_SETTINGS.appearance.accentColor;
-  root.style.setProperty("--fluent-accent", accent);
-  root.style.setProperty("--fluent-focus-border", accent);
+  const isDefaultAccent =
+    accent.toLowerCase() === DEFAULT_SETTINGS.appearance.accentColor.toLowerCase();
 
-  // Hex to rgba subtle tint
-  if (accent.startsWith("#") && accent.length === 7) {
-    const r = parseInt(accent.slice(1, 3), 16);
-    const g = parseInt(accent.slice(3, 5), 16);
-    const b = parseInt(accent.slice(5, 7), 16);
-    root.style.setProperty("--fluent-accent-subtle", `rgba(${r}, ${g}, ${b}, 0.12)`);
+  if (isDefaultAccent) {
+    root.style.removeProperty("--fluent-accent");
+    root.style.removeProperty("--fluent-focus-border");
+    root.style.removeProperty("--fluent-accent-subtle");
+  } else {
+    root.style.setProperty("--fluent-accent", accent);
+    root.style.setProperty("--fluent-focus-border", accent);
+
+    // Hex to rgba subtle tint
+    if (accent.startsWith("#") && accent.length === 7) {
+      const r = parseInt(accent.slice(1, 3), 16);
+      const g = parseInt(accent.slice(3, 5), 16);
+      const b = parseInt(accent.slice(5, 7), 16);
+      root.style.setProperty("--fluent-accent-subtle", `rgba(${r}, ${g}, ${b}, 0.12)`);
+    }
   }
 
   // Compact mode layout density

@@ -123,20 +123,5 @@ export function createSourceEditorExtensions(config: SourceEditorConfig): Extens
     );
   }
 
-  // Optional scroll listener
-  if (config.onScroll) {
-    const scrollHandler = config.onScroll;
-    extensions.push(
-      EditorView.domEventHandlers({
-        scroll(event) {
-          const target = event.target as HTMLElement;
-          if (target && target.classList.contains("cm-scroller")) {
-            scrollHandler(target.scrollTop, target.scrollHeight, target.clientHeight);
-          }
-        },
-      })
-    );
-  }
-
   return extensions;
 }

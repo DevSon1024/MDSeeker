@@ -47,19 +47,19 @@
   --fluent-bg-subtle-active: rgba(255, 255, 255, 0.09);
 
   --fluent-text-primary: #ffffff;
-  --fluent-text-secondary: #a0a0a0;
-  --fluent-text-tertiary: #757575;
-  --fluent-text-disabled: #555555;
+  --fluent-text-secondary: #b4bcc8;
+  --fluent-text-tertiary: #9ca3af;
+  --fluent-text-disabled: #6b7280;
 
-  --fluent-border-subtle: rgba(255, 255, 255, 0.06);
-  --fluent-border-card: rgba(255, 255, 255, 0.09);
-  --fluent-border-divider: rgba(255, 255, 255, 0.07);
+  --fluent-border-subtle: rgba(255, 255, 255, 0.08);
+  --fluent-border-card: rgba(255, 255, 255, 0.11);
+  --fluent-border-divider: rgba(255, 255, 255, 0.08);
   --fluent-focus-border: #60cdff;
 
   --fluent-accent: #60cdff;
-  --fluent-accent-hover: #6dd4ff;
+  --fluent-accent-hover: #7dd3fc;
   --fluent-accent-active: #51c0f4;
-  --fluent-accent-subtle: rgba(96, 205, 255, 0.15);
+  --fluent-accent-subtle: rgba(96, 205, 255, 0.16);
   --fluent-accent-text: #000000;
 
   --fluent-close-hover: #c42b1c;
@@ -83,19 +83,19 @@
     --fluent-bg-subtle-active: rgba(255, 255, 255, 0.09);
 
     --fluent-text-primary: #ffffff;
-    --fluent-text-secondary: #a0a0a0;
-    --fluent-text-tertiary: #757575;
-    --fluent-text-disabled: #555555;
+    --fluent-text-secondary: #b4bcc8;
+    --fluent-text-tertiary: #9ca3af;
+    --fluent-text-disabled: #6b7280;
 
-    --fluent-border-subtle: rgba(255, 255, 255, 0.06);
-    --fluent-border-card: rgba(255, 255, 255, 0.09);
-    --fluent-border-divider: rgba(255, 255, 255, 0.07);
+    --fluent-border-subtle: rgba(255, 255, 255, 0.08);
+    --fluent-border-card: rgba(255, 255, 255, 0.11);
+    --fluent-border-divider: rgba(255, 255, 255, 0.08);
     --fluent-focus-border: #60cdff;
 
     --fluent-accent: #60cdff;
-    --fluent-accent-hover: #6dd4ff;
+    --fluent-accent-hover: #7dd3fc;
     --fluent-accent-active: #51c0f4;
-    --fluent-accent-subtle: rgba(96, 205, 255, 0.15);
+    --fluent-accent-subtle: rgba(96, 205, 255, 0.16);
     --fluent-accent-text: #000000;
 
     --fluent-close-hover: #c42b1c;
