@@ -4,19 +4,18 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4.svg)](https://microsoft.com/windows)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**MDSeeker** is a blazing-fast, lightweight, Windows-first **Markdown & JSON viewer and live editor** engineered with **Rust**, **Tauri 2**, and **React 19**. It delivers a clean Windows 11 Fluent-inspired workspace with real-time split preview, interactive JSON graph/tree visualization, multi-document tabs, and atomic file saving.
+**MDSeeker** is a blazing-fast, lightweight, Windows-first **Markdown, MDX, JSON, CSV & SVG viewer and live editor** engineered with **Rust**, **Tauri 2**, and **React 19**. It delivers a clean Windows 11 Fluent-inspired workspace with real-time split preview, interactive visualizers, multi-document tabs, and atomic file saving.
 
 ---
 
 ## Key Features
 
-- **Live View + Edit with Real-Time Split Preview**: Edit Markdown and JSON in **CodeMirror 6** with instant side-by-side preview, synchronized scrolling, and race-safe live AST updates.
-- **Interactive JSON Graph & Tree Visualizer**: Inspect raw `.json` files with a pan-and-zoom node-graph canvas, collapsible tree view, color swatches, Format/Minify tools, and graceful invalid-JSON error banners.
-- **Rich Markdown Rendering**: Full CommonMark & GFM support with Rust `syntect` syntax highlighting, **Mermaid** diagrams, **KaTeX** math (`$...$` / `$$...$$`), local image resolution, and an auto-updating **Outline Sidebar**.
+- **Live View + Edit with Real-Time Split Preview**: Edit Markdown, MDX, JSON, CSV, and SVG in **CodeMirror 6** with instant side-by-side preview, bidirectional synchronized scrolling, and race-safe live AST updates.
+- **Interactive JSON, CSV & SVG Previews**: Inspect `.json` with a node-graph/tree visualizer, `.csv` with a sortable/filterable table, and `.svg` with an isolated Blob-URL canvas (zoom + Checkerboard/Light/Dark backgrounds + Format/Minify).
+- **Rich Markdown & MDX Rendering**: CommonMark & GFM support with Rust `syntect` syntax highlighting, **Mermaid** diagrams, **KaTeX** math (`$...$` / `$$...$$`), local image resolution, and safe structural MDX cards (frontmatter, ESM, JSX).
 - **Atomic Safe Saving & Unsaved Protection**: Fast crash-safe atomic file writes (`Ctrl+S` / `Ctrl+Shift+S`), dirty tab indicators (`•`), and Save/Discard/Cancel prompts on close.
-- **Multi-Document Tabs & Unified Search**: Open multiple `.md`, `.markdown`, and `.json` tabs with drag reordering, duplicate detection, and unified `Ctrl+F` search (Match Case, Whole Word, Regex).
-- **Windows 11 Fluent Design**: Mica/Acrylic-inspired surfaces, Light/Dark/System themes, and customizable reader & editor typography.
-- **Native Windows Integration**: Distinct Explorer file icons for Markdown and JSON, single-instance forwarding, drag-and-drop, and Reveal in File Explorer.
+- **Multi-Document Tabs & Unified Search**: Open multiple documents with drag reordering, duplicate detection, an auto-updating **Outline Sidebar**, and unified `Ctrl+F` search (Match Case, Whole Word, Regex).
+- **Windows 11 Fluent Design & Native Integration**: Mica/Acrylic-inspired surfaces, Light/Dark/System themes, distinct Explorer file icons per format, single-instance forwarding, drag-and-drop, and Reveal in File Explorer.
 
 ---
 
@@ -24,7 +23,10 @@
 
 - `.md` (Standard Markdown / CommonMark / GitHub Flavored Markdown)
 - `.markdown` (Extended Markdown)
+- `.mdx` (Markdown with YAML frontmatter, ESM imports/exports, and JSX preview cards)
 - `.json` (JSON Source Editor, Interactive Tree View & Visual Node-Graph)
+- `.csv` (RFC 4180 CSV Editor & Sortable/Filterable Data Table Preview)
+- `.svg` (XML Editor with Format/Minify & Isolated Zoomable SVG Canvas Preview)
 
 ---
 
@@ -38,7 +40,7 @@
 ## Installation
 
 ### Installer (Recommended)
-1. Download the latest `MDSeeker_0.2.0_x64-setup.exe` from the [Releases](https://github.com/devson/mdseeker/releases) page.
+1. Download the latest `MDSeeker_0.3.0_x64-setup.exe` from the [Releases](https://github.com/devson/mdseeker/releases) page.
 2. Run the setup wizard. MDSeeker installs to your user profile (`%LOCALAPPDATA%\Programs\MDSeeker`) without requiring administrator privileges.
 3. Launch MDSeeker from your Start menu or desktop shortcut.
 
@@ -71,7 +73,7 @@ To set MDSeeker as your default Markdown or JSON viewer/editor:
 
 - **Backend**: Rust 2021, Tauri 2, `pulldown-cmark`, `syntect`, `serde_json`, `tauri-plugin-single-instance`, `tauri-plugin-dialog`, `tauri-plugin-opener`
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS 4, Zustand
-- **Components**: CodeMirror 6 (`@codemirror/lang-markdown`, `@codemirror/lang-json`), Mermaid, KaTeX, Lucide Icons, DOMPurify
+- **Components**: CodeMirror 6 (`@codemirror/lang-markdown`, `@codemirror/lang-javascript`, `@codemirror/lang-json`, `@codemirror/lang-xml`), Mermaid, KaTeX, Lucide Icons, DOMPurify
 - **Packaging**: NSIS Windows Installer
 
 ---

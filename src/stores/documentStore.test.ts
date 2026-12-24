@@ -432,16 +432,18 @@ describe("useDocumentStore", () => {
     });
   });
 
-  describe("CSV support", () => {
+  describe("CSV and SVG support", () => {
     it("infers fileType accurately from extensions", () => {
       expect(inferFileType("csv")).toBe("csv");
       expect(inferFileType("CSV")).toBe("csv");
+      expect(inferFileType("svg")).toBe("svg");
+      expect(inferFileType("SVG")).toBe("svg");
       expect(inferFileType("json")).toBe("json");
       expect(inferFileType("mdx")).toBe("mdx");
       expect(inferFileType("md")).toBe("markdown");
     });
 
-    it("opens, edits, tracks dirty state, and skips AST parsing for .csv documents", async () => {
+    it("opens, edits, tracks dirty state, and skips AST parsing for .csv and .svg documents", async () => {
       const csvDoc: LoadedDocument = {
         canonicalPath: "C:/docs/data.csv",
         fileName: "data.csv",
@@ -450,21 +452,38 @@ describe("useDocumentStore", () => {
         lastModifiedTimestamp: 1700000000000,
         rawContent: "name,age\nAlice,30\n",
       };
+      const svgDoc: LoadedDocument = {
+        canonicalPath: "C:/docs/icon.svg",
+        fileName: "icon.svg",
+        fileExtension: "svg",
+        fileSizeBytes: 40,
+        lastModifiedTimestamp: 1700000000000,
+        rawContent: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+      };
 
-      vi.mocked(docService.readMarkdownFile).mockResolvedValueOnce(csvDoc);
+      vi.mocked(docService.readMarkdownFile)
+        .mockResolvedValueOnce(csvDoc)
+        .mockResolvedValueOnce(svgDoc);
 
       await useDocumentStore.getState().openDocument("C:/docs/data.csv");
+      await useDocumentStore.getState().openDocument("C:/docs/icon.svg");
 
       expect(mdService.parseMarkdown).not.toHaveBeenCalled();
 
       const docs = useDocumentStore.getState().documents;
       expect(docs[0].fileType).toBe("csv");
       expect(docs[0].parsedDocument).toBeNull();
+      expect(docs[1].fileType).toBe("svg");
+      expect(docs[1].parsedDocument).toBeNull();
 
       useDocumentStore.getState().updateDocumentContent("C:/docs/data.csv", "name,age\nBob,31\n");
+      useDocumentStore
+        .getState()
+        .updateDocumentContent("C:/docs/icon.svg", '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>');
 
       const updated = useDocumentStore.getState().documents;
       expect(updated[0].isDirty).toBe(true);
+      expect(updated[1].isDirty).toBe(true);
       expect(mdService.parseMarkdown).not.toHaveBeenCalled();
     });
   });

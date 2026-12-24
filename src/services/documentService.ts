@@ -21,8 +21,8 @@ export async function openMarkdownFileDialog(): Promise<string | null> {
       title: "Open Document",
       filters: [
         {
-          name: "Supported Files (*.md, *.markdown, *.mdx, *.json, *.csv)",
-          extensions: ["md", "markdown", "mdx", "json", "csv"],
+          name: "Supported Files (*.md, *.markdown, *.mdx, *.json, *.csv, *.svg)",
+          extensions: ["md", "markdown", "mdx", "json", "csv", "svg"],
         },
         {
           name: "Markdown & MDX (*.md, *.markdown, *.mdx)",
@@ -35,6 +35,10 @@ export async function openMarkdownFileDialog(): Promise<string | null> {
         {
           name: "CSV Files (*.csv)",
           extensions: ["csv"],
+        },
+        {
+          name: "SVG Files (*.svg)",
+          extensions: ["svg"],
         },
       ],
     });
@@ -122,7 +126,12 @@ export async function saveDocumentAsToDisk(
   fileType: DocumentFileType
 ): Promise<DocumentMetadata | null> {
   const filters =
-    fileType === "csv"
+    fileType === "svg"
+      ? [
+          { name: "SVG Files (*.svg)", extensions: ["svg"] },
+          { name: "Markdown & MDX (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },
+        ]
+      : fileType === "csv"
       ? [
           { name: "CSV Files (*.csv)", extensions: ["csv"] },
           { name: "Markdown & MDX (*.md, *.markdown, *.mdx)", extensions: ["md", "markdown", "mdx"] },

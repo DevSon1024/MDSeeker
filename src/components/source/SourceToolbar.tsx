@@ -28,6 +28,8 @@ interface SourceToolbarProps {
   onSaveAs?: () => void;
   onFormatJson?: () => string | null;
   onMinifyJson?: () => string | null;
+  onFormatSvg?: () => string | null;
+  onMinifySvg?: () => string | null;
   showSyncToggle?: boolean;
   isSyncEnabled?: boolean;
   onToggleSync?: () => void;
@@ -45,6 +47,8 @@ export function SourceToolbar({
   onSaveAs,
   onFormatJson,
   onMinifyJson,
+  onFormatSvg,
+  onMinifySvg,
   showSyncToggle,
   isSyncEnabled = true,
   onToggleSync,
@@ -63,8 +67,9 @@ export function SourceToolbar({
   };
 
   const handleFormat = () => {
-    if (!onFormatJson) return;
-    const err = onFormatJson();
+    const formatter = language === "svg" ? onFormatSvg : onFormatJson;
+    if (!formatter) return;
+    const err = formatter();
     setFormatError(err);
     if (err) {
       setTimeout(() => setFormatError(null), 3500);
@@ -72,8 +77,9 @@ export function SourceToolbar({
   };
 
   const handleMinify = () => {
-    if (!onMinifyJson) return;
-    const err = onMinifyJson();
+    const minifier = language === "svg" ? onMinifySvg : onMinifyJson;
+    if (!minifier) return;
+    const err = minifier();
     setFormatError(err);
     if (err) {
       setTimeout(() => setFormatError(null), 3500);
@@ -100,6 +106,8 @@ export function SourceToolbar({
             ? "MDX"
             : language === "csv"
             ? "CSV"
+            : language === "svg"
+            ? "SVG"
             : "Markdown"}
         </span>
 
@@ -129,12 +137,15 @@ export function SourceToolbar({
           <span>{charCount.toLocaleString()} chars</span>
         </div>
 
-        {language === "json" && onFormatJson && (
-          <Tooltip content="Format JSON (2-space indent)" position="bottom">
+        {((language === "json" && onFormatJson) || (language === "svg" && onFormatSvg)) && (
+          <Tooltip
+            content={language === "svg" ? "Format SVG (2-space indent)" : "Format JSON (2-space indent)"}
+            position="bottom"
+          >
             <button
               type="button"
               onClick={handleFormat}
-              aria-label="Format JSON"
+              aria-label={language === "svg" ? "Format SVG" : "Format JSON"}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-sm)] border border-[var(--fluent-border-subtle)] bg-[var(--fluent-bg-card)] hover:bg-[var(--fluent-bg-subtle-hover)] text-[10.5px] text-[var(--fluent-text-primary)] transition-colors"
             >
               <Wand2 className="w-3 h-3 text-[var(--fluent-accent)]" />
@@ -143,12 +154,15 @@ export function SourceToolbar({
           </Tooltip>
         )}
 
-        {language === "json" && onMinifyJson && (
-          <Tooltip content="Minify JSON" position="bottom">
+        {((language === "json" && onMinifyJson) || (language === "svg" && onMinifySvg)) && (
+          <Tooltip
+            content={language === "svg" ? "Minify SVG" : "Minify JSON"}
+            position="bottom"
+          >
             <button
               type="button"
               onClick={handleMinify}
-              aria-label="Minify JSON"
+              aria-label={language === "svg" ? "Minify SVG" : "Minify JSON"}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--fluent-radius-sm)] border border-[var(--fluent-border-subtle)] bg-[var(--fluent-bg-card)] hover:bg-[var(--fluent-bg-subtle-hover)] text-[10.5px] text-[var(--fluent-text-primary)] transition-colors"
             >
               <Minimize2 className="w-3 h-3 text-[var(--fluent-text-secondary)]" />

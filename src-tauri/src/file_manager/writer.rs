@@ -220,20 +220,36 @@ mod tests {
     }
 
     #[test]
-    fn test_atomic_save_csv_file() {
-        let dir = TempWriteDir::new("csv_save");
+    fn test_atomic_save_csv_and_svg_files() {
+        let dir = TempWriteDir::new("csv_svg_save");
 
         let csv_path = dir.path.join("report.csv");
         let csv_meta = save_document_file(&csv_path.to_string_lossy(), "col1,col2\n1,2\n")
             .expect("Failed to save .csv");
         assert_eq!(csv_meta.file_extension, "csv");
         assert_eq!(fs::read_to_string(&csv_path).unwrap(), "col1,col2\n1,2\n");
+
+        let svg_path = dir.path.join("icon.svg");
+        let svg_content = "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
+        let svg_meta = save_document_file(&svg_path.to_string_lossy(), svg_content)
+            .expect("Failed to save .svg");
+        assert_eq!(svg_meta.file_extension, "svg");
+        assert_eq!(fs::read_to_string(&svg_path).unwrap(), svg_content);
     }
 
     #[test]
     fn test_save_rejects_unsupported_extension_and_missing_parent() {
         let dir = TempWriteDir::new("reject");
-        for name in ["script.exe", "image.png", "archive.zip", "Makefile", "randomfile", "LICENSE"] {
+        for name in [
+            "script.exe",
+            "image.png",
+            "photo.jpg",
+            "app.ico",
+            "archive.zip",
+            "Makefile",
+            "randomfile",
+            "LICENSE",
+        ] {
             let bad = dir.path.join(name);
             let err = save_document_file(&bad.to_string_lossy(), "data").unwrap_err();
             assert!(

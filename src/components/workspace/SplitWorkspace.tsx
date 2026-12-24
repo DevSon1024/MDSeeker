@@ -4,9 +4,10 @@ import { MarkdownDocument } from "@/types/markdown";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
 import { MarkdownSourceEditor } from "@/components/source/MarkdownSourceEditor";
 import { SourceEditorHandle } from "@/components/source/hooks/useSourceEditor";
-import { inferFileType, isCsvDocument } from "@/types/document";
+import { inferFileType, isCsvDocument, isSvgDocument } from "@/types/document";
 import { useDocumentStore } from "@/stores/documentStore";
 import { CsvPreview } from "@/components/csv/CsvPreview";
+import { SvgPreview } from "@/components/svg/SvgPreview";
 import { AlertTriangle } from "lucide-react";
 
 interface SplitWorkspaceProps {
@@ -18,6 +19,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
   const [splitRatio, setSplitRatio] = useState(0.5); // 50/50 default
   const [isDragging, setIsDragging] = useState(false);
   const [isSyncEnabled, setIsSyncEnabled] = useState(true);
+  const isSvg = isSvgDocument(document);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const readerScrollRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
       updateDocumentScrollPosition(activeDocumentId, "reader", readerScrollRef.current.scrollTop);
     }
 
-    if (!isSyncEnabled || activeLeaderRef.current === "source" || !readerScrollRef.current) return;
+    if (isSvg || !isSyncEnabled || activeLeaderRef.current === "source" || !readerScrollRef.current) return;
 
     const el = readerScrollRef.current;
     const maxScroll = el.scrollHeight - el.clientHeight;
@@ -77,7 +79,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
     activeLeaderRef.current = "reader";
     sourceEditorRef.current?.scrollToRatio(ratio);
     scheduleLeaderRelease();
-  }, [isSyncEnabled, activeDocumentId, updateDocumentScrollPosition, scheduleLeaderRelease]);
+  }, [isSvg, isSyncEnabled, activeDocumentId, updateDocumentScrollPosition, scheduleLeaderRelease]);
 
   // Synchronized scrolling: Source -> Reader
   const handleSourceScroll = useCallback(
@@ -86,7 +88,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
         updateDocumentScrollPosition(activeDocumentId, "source", scrollTop);
       }
 
-      if (!isSyncEnabled || activeLeaderRef.current === "reader" || !readerScrollRef.current) return;
+      if (isSvg || !isSyncEnabled || activeLeaderRef.current === "reader" || !readerScrollRef.current) return;
 
       const maxScroll = scrollHeight - clientHeight;
       if (maxScroll <= 0) return;
@@ -100,7 +102,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
       el.scrollTop = ratio * readerMax;
       scheduleLeaderRelease();
     },
-    [isSyncEnabled, activeDocumentId, updateDocumentScrollPosition, scheduleLeaderRelease]
+    [isSvg, isSyncEnabled, activeDocumentId, updateDocumentScrollPosition, scheduleLeaderRelease]
   );
 
   // Resizable Divider Pointer Events
@@ -153,6 +155,8 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
             onScroll={handleReaderScroll}
             rawContent={document.rawContent}
           />
+        ) : isSvg ? (
+          <SvgPreview rawContent={document.rawContent} />
         ) : (
           <div
             ref={readerScrollRef}
@@ -208,7 +212,7 @@ export function SplitWorkspace({ document, parsedDocument }: SplitWorkspaceProps
           fileName={document.fileName}
           language={inferFileType(document.fileExtension)}
           onScroll={handleSourceScroll}
-          showSyncToggle={true}
+          showSyncToggle={!isSvg}
           isSyncEnabled={isSyncEnabled}
           onToggleSync={() => setIsSyncEnabled(!isSyncEnabled)}
         />

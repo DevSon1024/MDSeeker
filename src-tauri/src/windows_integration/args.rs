@@ -244,26 +244,33 @@ mod tests {
     }
 
     #[test]
-    fn test_process_accepts_csv_and_rejects_unsupported_and_extensionless() {
-        let dir = TempTestDir::new("csv_args");
+    fn test_process_accepts_csv_and_svg_and_rejects_unsupported_and_extensionless() {
+        let dir = TempTestDir::new("csv_svg_args");
         let csv = dir.create_file("data.csv", b"a,b\n1,2\n");
+        let svg = dir.create_file("graphic.svg", b"<svg/>");
         let _makefile = dir.create_file("Makefile", b"all:");
         let _random = dir.create_file("randomfile", b"text");
         let _png = dir.create_file("icon.png", b"PNG");
+        let _jpg = dir.create_file("photo.jpg", b"JPG");
+        let _ico = dir.create_file("app.ico", b"ICO");
         let _zip = dir.create_file("bundle.zip", b"ZIP");
 
         let cwd = dir.path.to_string_lossy().to_string();
         let args = vec![
             "data.csv".to_string(),
+            "graphic.svg".to_string(),
             "Makefile".to_string(),
             "randomfile".to_string(),
             "icon.png".to_string(),
+            "photo.jpg".to_string(),
+            "app.ico".to_string(),
             "bundle.zip".to_string(),
         ];
 
         let res = process_incoming_args(&args, &cwd);
-        assert_eq!(res.len(), 1);
+        assert_eq!(res.len(), 2);
         assert!(res.contains(&dunce::canonicalize(&csv).unwrap().to_string_lossy().to_string()));
+        assert!(res.contains(&dunce::canonicalize(&svg).unwrap().to_string_lossy().to_string()));
     }
 
     #[test]

@@ -10,6 +10,7 @@ import {
 } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
 import { json } from "@codemirror/lang-json";
+import { xml } from "@codemirror/lang-xml";
 import { tsxLanguage } from "@codemirror/lang-javascript";
 import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { search, searchKeymap } from "@codemirror/search";
@@ -47,10 +48,11 @@ export function getTypographyExtension(
   });
 }
 
-export type SourceLanguage = "markdown" | "mdx" | "json" | "csv";
+export type SourceLanguage = "markdown" | "mdx" | "json" | "csv" | "svg";
 
 export function getLanguageExtension(language: SourceLanguage = "markdown"): Extension {
   if (language === "json") return json();
+  if (language === "svg") return xml();
   if (language === "mdx") return markdown({ defaultCodeLanguage: tsxLanguage });
   if (language === "csv") return [];
   return markdown();

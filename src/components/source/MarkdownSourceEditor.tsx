@@ -98,6 +98,67 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
       }
     }, [content, handleContentChange]);
 
+    const validateSvgXml = useCallback((raw: string): string | null => {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, "image/svg+xml");
+      const errNode = doc.querySelector("parsererror");
+      if (errNode) {
+        return errNode.textContent?.trim() || "Malformed SVG XML";
+      }
+      return null;
+    }, []);
+
+    const handleFormatSvg = useCallback((): string | null => {
+      const err = validateSvgXml(content);
+      if (err) return err;
+
+      // Pretty-print valid XML with 2-space indentation
+      const tokens = content
+        .replace(/>\s+</g, ">\n<")
+        .trim()
+        .split("\n");
+      let indent = 0;
+      const formatted: string[] = [];
+
+      for (const rawLine of tokens) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (line.startsWith("</")) {
+          indent = Math.max(0, indent - 1);
+        }
+
+        formatted.push(`${"  ".repeat(indent)}${line}`);
+
+        const isOpening =
+          line.startsWith("<") &&
+          !line.startsWith("</") &&
+          !line.startsWith("<?") &&
+          !line.startsWith("<!") &&
+          !line.endsWith("/>") &&
+          !line.includes("</");
+
+        if (isOpening) {
+          indent++;
+        }
+      }
+
+      handleContentChange(formatted.join("\n"));
+      return null;
+    }, [content, validateSvgXml, handleContentChange]);
+
+    const handleMinifySvg = useCallback((): string | null => {
+      const err = validateSvgXml(content);
+      if (err) return err;
+
+      const minified = content
+        .replace(/>\s+</g, "><")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      handleContentChange(minified);
+      return null;
+    }, [content, validateSvgXml, handleContentChange]);
+
     const handleScroll = useCallback(
       (scrollTop: number, scrollHeight: number, clientHeight: number) => {
         if (activeDocumentId) {
@@ -157,6 +218,8 @@ export const MarkdownSourceEditor = forwardRef<SourceEditorHandle, MarkdownSourc
           onSaveAs={activeDocumentId ? () => void saveDocumentAs(activeDocumentId) : undefined}
           onFormatJson={language === "json" ? handleFormatJson : undefined}
           onMinifyJson={language === "json" ? handleMinifyJson : undefined}
+          onFormatSvg={language === "svg" ? handleFormatSvg : undefined}
+          onMinifySvg={language === "svg" ? handleMinifySvg : undefined}
           showSyncToggle={showSyncToggle}
           isSyncEnabled={isSyncEnabled}
           onToggleSync={onToggleSync}
