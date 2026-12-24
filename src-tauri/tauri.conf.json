@@ -51,7 +51,8 @@
       "icons/md-file.ico",
       "icons/mdx-file.ico",
       "icons/json-file.ico",
-      "icons/csv-file.ico"
+      "icons/csv-file.ico",
+      "icons/svg-file.ico"
     ],
     "windows": {
       "nsis": {
@@ -86,6 +87,13 @@
         "name": "CSV Document",
         "description": "Comma-Separated Values table",
         "mimeType": "text/csv",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["svg"],
+        "name": "SVG Document",
+        "description": "Scalable Vector Graphics document",
+        "mimeType": "image/svg+xml",
         "role": "Viewer"
       }
     ]
