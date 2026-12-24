@@ -499,13 +499,14 @@ pub fn is_windows_default_app_registered() -> bool {
 }
 
 /// Idempotent startup check to ensure the running executable is registered in the registry.
-#[cfg(windows)]
+/// Only runs in release builds so `pnpm tauri dev` never overwrites an installed app's registry paths.
+#[cfg(all(windows, not(debug_assertions)))]
 pub fn ensure_windows_default_app_registered() {
     // Attempt registration in background without interrupting launch
     let _ = register_windows_default_app();
 }
 
-#[cfg(not(windows))]
+#[cfg(any(not(windows), debug_assertions))]
 pub fn ensure_windows_default_app_registered() {}
 
 /// Opens the Windows Settings page for Default Apps (`ms-settings:defaultapps`).

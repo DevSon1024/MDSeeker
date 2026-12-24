@@ -1,7 +1,7 @@
 use crate::file_manager::errors::FileError;
 use crate::file_manager::types::{DocumentMetadata, MAX_FILE_SIZE_BYTES};
 use crate::file_manager::validation::validate_extension;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -54,7 +54,8 @@ pub fn save_document_file(raw_path: &str, content: &str) -> Result<DocumentMetad
     let canonical_target = canonical_parent.join(file_name_os);
     let canonical_str = canonical_target.to_string_lossy().to_string();
 
-    if canonical_target.exists() {
+    let target_exists = canonical_target.exists();
+    if target_exists {
         let existing_meta = fs::metadata(&canonical_target).map_err(|io_err| match io_err.kind() {
             std::io::ErrorKind::PermissionDenied => {
                 FileError::PermissionDenied(canonical_str.clone())
@@ -72,58 +73,88 @@ pub fn save_document_file(raw_path: &str, content: &str) -> Result<DocumentMetad
         if existing_meta.permissions().readonly() {
             return Err(FileError::PermissionDenied(canonical_str));
         }
-    }
 
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let tmp_name = format!(".mdseeker_tmp_{}_{}.tmp", std::process::id(), nonce);
-    let tmp_path = canonical_parent.join(tmp_name);
+        // Write in-place on existing files so Windows preserves NTFS file identity
+        // and Desktop icon position instead of treating rename as delete + recreate.
+        let mut existing_file = OpenOptions::new()
+            .write(true)
+            .truncate(true)
+            .open(&canonical_target)
+            .map_err(|io_err| match io_err.kind() {
+                std::io::ErrorKind::PermissionDenied => {
+                    FileError::PermissionDenied(canonical_str.clone())
+                }
+                _ => FileError::WriteFailed {
+                    path: canonical_str.clone(),
+                    reason: io_err.to_string(),
+                },
+            })?;
 
-    let write_result = (|| -> Result<(), FileError> {
-        let mut tmp_file = File::create(&tmp_path).map_err(|io_err| match io_err.kind() {
-            std::io::ErrorKind::PermissionDenied => {
-                FileError::PermissionDenied(canonical_str.clone())
-            }
-            _ => FileError::WriteFailed {
-                path: canonical_str.clone(),
-                reason: io_err.to_string(),
-            },
-        })?;
-
-        tmp_file
+        existing_file
             .write_all(bytes)
             .map_err(|io_err| FileError::WriteFailed {
                 path: canonical_str.clone(),
                 reason: io_err.to_string(),
             })?;
 
-        tmp_file
+        existing_file
             .sync_all()
             .map_err(|io_err| FileError::WriteFailed {
                 path: canonical_str.clone(),
                 reason: io_err.to_string(),
             })?;
+    } else {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let tmp_name = format!(".mdseeker_tmp_{}_{}.tmp", std::process::id(), nonce);
+        let tmp_path = canonical_parent.join(tmp_name);
 
-        drop(tmp_file);
+        let write_result = (|| -> Result<(), FileError> {
+            let mut tmp_file = File::create(&tmp_path).map_err(|io_err| match io_err.kind() {
+                std::io::ErrorKind::PermissionDenied => {
+                    FileError::PermissionDenied(canonical_str.clone())
+                }
+                _ => FileError::WriteFailed {
+                    path: canonical_str.clone(),
+                    reason: io_err.to_string(),
+                },
+            })?;
 
-        fs::rename(&tmp_path, &canonical_target).map_err(|io_err| match io_err.kind() {
-            std::io::ErrorKind::PermissionDenied => {
-                FileError::PermissionDenied(canonical_str.clone())
-            }
-            _ => FileError::WriteFailed {
-                path: canonical_str.clone(),
-                reason: io_err.to_string(),
-            },
-        })?;
+            tmp_file
+                .write_all(bytes)
+                .map_err(|io_err| FileError::WriteFailed {
+                    path: canonical_str.clone(),
+                    reason: io_err.to_string(),
+                })?;
 
-        Ok(())
-    })();
+            tmp_file
+                .sync_all()
+                .map_err(|io_err| FileError::WriteFailed {
+                    path: canonical_str.clone(),
+                    reason: io_err.to_string(),
+                })?;
 
-    if let Err(err) = write_result {
-        let _ = fs::remove_file(&tmp_path);
-        return Err(err);
+            drop(tmp_file);
+
+            fs::rename(&tmp_path, &canonical_target).map_err(|io_err| match io_err.kind() {
+                std::io::ErrorKind::PermissionDenied => {
+                    FileError::PermissionDenied(canonical_str.clone())
+                }
+                _ => FileError::WriteFailed {
+                    path: canonical_str.clone(),
+                    reason: io_err.to_string(),
+                },
+            })?;
+
+            Ok(())
+        })();
+
+        if let Err(err) = write_result {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err);
+        }
     }
 
     let metadata = fs::metadata(&canonical_target).map_err(|io_err| FileError::WriteFailed {
